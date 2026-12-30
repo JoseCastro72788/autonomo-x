@@ -1,5 +1,15 @@
 # SESSION LOG — Autômato X
 
+## 2026-12-30 — CONTA 3 — Sessão 06 (etapa 2): tarefa `upgrade` — PASS
+
+- `observationMapper.js`: tarefa `upgrade` só com Controller `my=true`; prioridade 10; `maxAgents` = max(1, Creeps); nunca vira `currentTaskId`.
+- Capacidade `upgrade`: WORK viva e Creep no estado de entrega (cheio, ou parcial com `working=true`). Parcial coletando não recebe.
+- `tests/adapters/upgrade.test.js`: +7 casos. `core/` intocado. Sem commit, sem build.
+- IA (Node 22): verificação em cópia reduzida (mapper + decisão simplificada), OK. O arquivo de teste real NÃO foi rodado.
+- Risco: com mais de uma sala própria, um Creep pode ser enviado ao Controller de outra sala.
+- PC do usuário: `node --test` 48 pass. Etapa 2 ACEITA.
+- Próximo passo: commit e push, e então etapa 3 (build + Simulation), quando pedida.
+
 ## 2026-12-30 — CONTA 3 — Sessão 06 (etapa 1): execução de `upgrade` — PASS
 
 - Aprovada pelo usuário; etapa 1 feita pela CONTA 3 a pedido dele.
@@ -8,8 +18,8 @@
 - QA coberto: execução, fora de alcance, energia zerada, ocupado/erro da API, alvo nulo, Creep morto, Memory ausente, carga parcial/zerada.
 - QA pendente (etapa 2): sem Controller ou `my=false` sem tarefa; sem `currentTaskId` para `upgrade`; `maxAgents` = max(1, Creeps); capacidade `upgrade` só com WORK viva e energia; Spawn com espaço volta a `deliver`.
 - Ainda nada muda no jogo: o mapper não cria a tarefa. `core/` intocado. Sem commit, sem build.
-- PC do usuário: `node --test` 41 pass. Etapa 1 aceita nos testes; commit não registrado.
-- Próximo passo: commit da etapa 1 (sem `adapters/pokemon/`); depois, etapa 2 (mapper + teste), quando pedida.
+- PC do usuário: `node --test` 41 pass. Etapa 1 ACEITA. Commit `7635a46` em `main` (4 arquivos) e push FEITO (`563229d..7635a46`).
+- Próximo passo: etapa 2 (mapper + teste), quando pedida.
 
 ## 2026-12-30 — CONTA 3 (QA) — Sessão 05: PASS; Sessão 06 (upgrade) definida com critérios de QA
 
