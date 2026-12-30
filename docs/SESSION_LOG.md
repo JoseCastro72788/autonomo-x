@@ -1,12 +1,21 @@
 # SESSION LOG — Autômato X
 
+## 2026-12-30 — CONTA 2 — Sessão 05 (etapa 3): reposição ligada no `main.js` (validada)
+
+- `main.js`: `planPopulation` (`MIN_AGENTS = 2`, conta `Game.creeps`, inclusive nascendo) e `spawnWorker` (máx. 1 pedido por tick). Log ganha `spawn=<status>` quando falta Creep.
+- Testes: `tests/adapters/screeps.test.js` com Spawn falso completo e 2 casos novos. `build.js` sem mudança (segue os `require`). `core/` intocado.
+- Simulation: colar TODO o `dist/screeps/main.js` no módulo `main`; sem Creeps (`_.forEach(Game.creeps, c => c.suicide())`), esperar `spawn=spawning`, depois `busy`, `waiting_energy`, 2º Creep, e o `spawn=` some.
+- Simulation (build novo): `worker-3649-Spawn1` criado pelo código; ticks 3659–3698 `agentes=1 spawn=waiting_energy` com gather/deliver; 3699 `spawn=spawning`; 3700–3702 `agentes=2`, sem `spawn=`. Linhas do 1º `spawning` e do `busy` não aparecem no trecho.
+- PC do usuário: `node --test` 35 pass, 0 fail. Etapa 3 validada (testes e Simulation).
+- Sessão 05 ACEITA. `adapters/pokemon/` ficou fora do commit. Próximo passo: CONTA 1 define a próxima sessão.
+
 ## 2026-12-30 — CONTA 1 — Sessão 05 (etapa 2): política de população (falta rodar no PC)
 
 - Criados: `core/policies/population.js` e `tests/core/population.test.js`. Alterado: este log. `adapters/` intocado. Sem commit.
 - `planPopulation({ currentAgents, minAgents }) -> { spawn: n }`, com n = max(0, minAgents - currentAgents). Entradas: inteiros >= 0, senão `TypeError`.
 - `currentAgents` é contagem e inclui Creeps ainda nascendo (quem chama conta).
 - Teste no ambiente da IA (Node 22, só o arquivo novo): 4 pass. No PC: `node --test` (esperado: 33 pass).
-- PC do usuário: `node --test` 33 pass, 0 fail (inclui os 5 do `spawnManager`). Core ACEITO; commit pendente.
+- PC do usuário: `node --test` 33 pass, 0 fail (inclui os 5 do `spawnManager`). Core ACEITO; commit `a0292eb` em `main` (5 arquivos). Push FEITO (`b78ed07..a0292eb`). Sessão da CONTA 1 encerrada.
 - Próximo passo exato: CONTA 2 liga em `main.js` (se `spawn > 0`, chamar `spawnWorker`, que cria 1 por vez), inclui no build e testa na Simulation.
 
 ## 2026-12-30 — CONTA 2 — Sessão 05 (etapa 1): `spawnManager` (PARCIAL)

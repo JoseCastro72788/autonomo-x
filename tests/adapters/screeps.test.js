@@ -21,6 +21,12 @@ const CONSTANTS = {
   ERR_BUSY: -4,
   CARRY_CAPACITY: 50,
   TERRAIN_MASK_WALL: 1,
+  WORK: 'work',
+  CARRY: 'carry',
+  MOVE: 'move',
+  BODYPART_COST: { work: 100, carry: 50, move: 50 },
+  ERR_NAME_EXISTS: -3,
+  ERR_NOT_ENOUGH_ENERGY: -6,
 };
 Object.assign(global, CONSTANTS);
 
@@ -38,9 +44,17 @@ function fakeWorld({ harvestCode = 0, free = 50, energy = 3000 } = {}) {
     harvest: () => { calls.push('harvest'); return harvestCode; },
     moveTo: () => { calls.push('moveTo'); return 0; },
   };
+  // Spawn sem energia: a reposição só registra a espera, a menos que o teste mude isso.
+  const spawn = {
+    name: 'Spawn1',
+    spawning: null,
+    room: { energyAvailable: 0, energyCapacityAvailable: 300 },
+    pos: { roomName: 'W1N1', getRangeTo: () => 5 },
+    spawnCreep: (body, name) => { calls.push(['spawnCreep', body.join(), name]); return 0; },
+  };
   const game = {
     time: 42,
-    spawns: { Spawn1: { pos: { roomName: 'W1N1', getRangeTo: () => 5 } } },
+    spawns: { Spawn1: spawn },
     creeps: { w1: creep },
     rooms: { W1N1: { find: () => [source], getTerrain: () => terrain } },
     getObjectById: (id) => (id === 's1' ? source : null),
@@ -146,4 +160,20 @@ test('entrega fora de alcance move; destino cheio é tratado', (t) => {
   assert.match(runTick(t, deliveryWorld({ transferCode: -8 })), /deliver=target_full/);
   t.mock.restoreAll();
   assert.match(runTick(t, deliveryWorld({ spawnFree: 0 })), /acoes=0/);
+});
+
+test('população: sem Creeps, o Spawn cria um sozinho', (t) => {
+  const world = fakeWorld();
+  world.game.creeps = {};
+  world.game.spawns.Spawn1.room.energyAvailable = 300;
+  assert.match(runTick(t, world), /agentes=0 .*spawn=spawning/);
+  assert.deepStrictEqual(world.calls, [['spawnCreep', 'work,carry,move', 'worker-42-Spawn1']]);
+});
+
+test('população: Creep nascendo conta para o mínimo', (t) => {
+  const world = fakeWorld();
+  world.game.creeps.w2 = Object.assign({}, world.creep, { name: 'w2', spawning: true, memory: {} });
+  world.game.spawns.Spawn1.room.energyAvailable = 300;
+  assert.doesNotMatch(runTick(t, world), /spawn=/);
+  assert.strictEqual(world.calls.some((call) => call[0] === 'spawnCreep'), false);
 });
