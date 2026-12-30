@@ -5,14 +5,14 @@
 - Evidência do usuário: `node --test` 13 pass; build OK; Simulation ticks 73–77 `gather=harvesting`; ticks 268–279 Creep cheio e parado (esperado).
 - Revisão por leitura do código: `core/` só importa arquivos do próprio `core/`; Memory recebe apenas IDs.
 - Ressalvas (não bloqueiam): `gather=moving` e `creep.memory` não observados na Simulation (cobertos por teste com `Game` falso); CPU não observada (DoD 8.3); README segue pendente.
-- Commit: PENDENTE. `git status` do usuário conferiu com o esperado (3 modificados, 5 não rastreados, `dist/` ignorado). Branch atual: `main`, acompanhando `origin/main` (o registro anterior citava `master`). Usuário orientado a rodar `git add .`; depois commit.
+- Commit: FEITO. `6883ac0` em `main` (8 arquivos), `feat: sessao 03 - ciclo ponta a ponta no Screeps`. Branch acompanha `origin/main` (o registro anterior citava `master`). Push ainda não feito.
 
 ### Avaliação do core (proposta, NÃO implementada)
 1. `decide` dá 1 agente por tarefa. Propor `task.maxAgents` (inteiro >= 1, padrão 1), preenchido em ordem de prioridade. O adaptador calcula o número de vagas.
 2. Sem continuidade: a decisão é refeita a cada tick. Com 2 Creeps e 2 fontes, quando um enche, o outro pode trocar para a fonte prioritária. Propor `agent.currentTaskId` opcional (mapeado de `creep.memory.taskId`), atendido antes da distribuição livre.
 - Quando: sessão curta do core depois da Sessão 04 e antes da Sessão 05. Testar a Sessão 04 com 1 Creep.
 - Arquivos alterados: apenas este log.
-- Próximo passo exato: (1) `git add .` e `git commit -m "feat: sessao 03 - ciclo ponta a ponta no Screeps"`; (2) conferir a saída e decidir o `git push`; (3) Sessão 04 só quando pedida.
+- Próximo passo exato: (1) `git commit -am "docs: registra commit da sessao 03"`; (2) `git push`; (3) Sessão 04 (coleta e entrega) só quando pedida.
 
 ## 2026-12-30 — CONTA 2 — Sessão 03: ciclo ponta a ponta comprovado (aguarda aceite da CONTA 1)
 
