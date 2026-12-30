@@ -1,5 +1,37 @@
 # SESSION LOG — Autômato X
 
+## 2026-12-30 — CONTA 3 — Sessão 06 (etapa 1): execução de `upgrade` — PASS
+
+- Aprovada pelo usuário; etapa 1 feita pela CONTA 3 a pedido dele.
+- `roles/harvester.js`: `upgrade` (`upgradeController`, `moveTo` se longe). `managers/actionManager.js`: runner `upgrade` e `working = true` em `deliver`/`upgrade`.
+- Criado `tests/adapters/upgrade.test.js` (6 casos). Na IA (Node 22): 6 pass, em cópia com mapper e role reduzidos. No PC: `node --test` (esperado: 41 pass).
+- QA coberto: execução, fora de alcance, energia zerada, ocupado/erro da API, alvo nulo, Creep morto, Memory ausente, carga parcial/zerada.
+- QA pendente (etapa 2): sem Controller ou `my=false` sem tarefa; sem `currentTaskId` para `upgrade`; `maxAgents` = max(1, Creeps); capacidade `upgrade` só com WORK viva e energia; Spawn com espaço volta a `deliver`.
+- Ainda nada muda no jogo: o mapper não cria a tarefa. `core/` intocado. Sem commit, sem build.
+- PC do usuário: `node --test` 41 pass. Etapa 1 aceita nos testes; commit não registrado.
+- Próximo passo: commit da etapa 1 (sem `adapters/pokemon/`); depois, etapa 2 (mapper + teste), quando pedida.
+
+## 2026-12-30 — CONTA 3 (QA) — Sessão 05: PASS; Sessão 06 (upgrade) definida com critérios de QA
+
+- Sessão 05: aceite informado pela CONTA 2 (commit `563229d`, push feito, 35 pass). Testes não rodados pela CONTA 3.
+- `adapters/pokemon/discovery/`: origem confirmada pelos cabeçalhos (CONTA 4, Sessão 11, pesquisa; alvo não confirmado pelo usuário). Manter fora dos commits do Screeps.
+- Sessão 06 = proposta da CONTA 2, com 4 exigências (vistas por leitura do código):
+  1. `memory.working` deve ser true também em `upgrade`; hoje o Creep voltaria a coletar após 1 tick de upgrade.
+  2. Não enviar `currentTaskId` para `upgrade`; senão a continuidade prende o Creep mesmo com Spawn vazio.
+  3. `maxAgents` do upgrade = max(1, nº de Creeps); o padrão 1 deixa o outro parado.
+  4. Exigir parte WORK viva (capacidade `upgrade`, só em Creep com energia).
+- Testes obrigatórios: energia zerada não recebe `upgrade`; sem Controller ou `my=false` não gera tarefa; alvo nulo = `target_missing`; Memory ausente; carga parcial continua em `upgrade`; Spawn com espaço volta a `deliver`; fora de alcance usa `moveTo`.
+- CPU: sem medição útil na Simulation. Alterado: este log. Próximo passo: usuário dá o OK; CONTA 2 faz a etapa 1 (`actionManager`/role + teste), incluindo a exigência 1.
+
+## 2026-12-30 — CONTA 2 — Proposta: Sessão 06, upgrade do Controller (aguarda OK do usuário)
+
+- Motivo: com Spawn/Extensions cheios, o Creep carregado fica parado.
+- Etapas (1 por turno): (1) `actionManager.js`/role executam `upgrade`, com teste; (2) mapper cria a tarefa `upgrade` (Controller próprio, prioridade abaixo das entregas, `requiredCapabilities` de entrega), com teste; (3) build e Simulation.
+- Critério de aceite: com Spawn cheio o Creep faz `upgrade`; com espaço e Creep livre, volta a `deliver`. `core/` sem mudança prevista.
+- Numeração não conferida com o roteiro do dossiê (não lido).
+- `adapters/pokemon/discovery/` (2 arquivos `.md`): cabeçalhos indicam CONTA 4, Sessão 11 (pesquisa/checklist). Segue untracked.
+- Arquivos alterados: apenas este log. Nada a testar. Próximo passo: usuário aprova; CONTA 2 faz a etapa 1.
+
 ## 2026-12-30 — CONTA 2 — Sessão 05 (etapa 3): reposição ligada no `main.js` (validada)
 
 - `main.js`: `planPopulation` (`MIN_AGENTS = 2`, conta `Game.creeps`, inclusive nascendo) e `spawnWorker` (máx. 1 pedido por tick). Log ganha `spawn=<status>` quando falta Creep.
