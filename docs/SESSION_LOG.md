@@ -1,5 +1,59 @@
 # SESSION LOG — Autômato X
 
+## 2026-12-30 — CONTA 1 — Sessão 03: ACEITA (PASS com ressalvas)
+
+- Evidência do usuário: `node --test` 13 pass; build OK; Simulation ticks 73–77 `gather=harvesting`; ticks 268–279 Creep cheio e parado (esperado).
+- Revisão por leitura do código: `core/` só importa arquivos do próprio `core/`; Memory recebe apenas IDs.
+- Ressalvas (não bloqueiam): `gather=moving` e `creep.memory` não observados na Simulation (cobertos por teste com `Game` falso); CPU não observada (DoD 8.3); README segue pendente.
+- Commit: PENDENTE. `git status` do usuário conferiu com o esperado (3 modificados, 5 não rastreados, `dist/` ignorado). Branch atual: `main`, acompanhando `origin/main` (o registro anterior citava `master`). Usuário orientado a rodar `git add .`; depois commit.
+
+### Avaliação do core (proposta, NÃO implementada)
+1. `decide` dá 1 agente por tarefa. Propor `task.maxAgents` (inteiro >= 1, padrão 1), preenchido em ordem de prioridade. O adaptador calcula o número de vagas.
+2. Sem continuidade: a decisão é refeita a cada tick. Com 2 Creeps e 2 fontes, quando um enche, o outro pode trocar para a fonte prioritária. Propor `agent.currentTaskId` opcional (mapeado de `creep.memory.taskId`), atendido antes da distribuição livre.
+- Quando: sessão curta do core depois da Sessão 04 e antes da Sessão 05. Testar a Sessão 04 com 1 Creep.
+- Arquivos alterados: apenas este log.
+- Próximo passo exato: (1) `git add .` e `git commit -m "feat: sessao 03 - ciclo ponta a ponta no Screeps"`; (2) conferir a saída e decidir o `git push`; (3) Sessão 04 só quando pedida.
+
+## 2026-12-30 — CONTA 2 — Sessão 03: ciclo ponta a ponta comprovado (aguarda aceite da CONTA 1)
+
+- PC do usuário: `node --test` 13 pass, 0 fail; `build.js` gerou `dist/screeps/main.js`.
+- Simulation: ticks 1–4 `agentes=0 tarefas=4 acoes=0`; após `spawnCreep` manual, ticks 73–77 `agentes=1 tarefas=4 acoes=1 Agente1:gather=harvesting`. O trecho enviado não mostra erros.
+- Ticks 268–279: `agentes=1 tarefas=4 acoes=0`, compatível com o Creep cheio parado (esperado até a Sessão 04).
+- Não observado (coberto só por teste com `Game` falso): `gather=moving` e conteúdo de `creep.memory`.
+- Arquivos alterados: apenas este log.
+- Próximo passo exato: CONTA 1 avalia o aceite e faz o commit; depois, Sessão 04 (coleta e entrega) quando o usuário pedir.
+
+## 2026-12-30 — CONTA 2 — Sessão 03: código implementado, falta validar na Simulation
+
+### Status
+- PARCIAL. Ciclo observar -> decide (core) -> executar testado com `Game` falso (5 testes do adaptador, 5 pass, no ambiente da IA com cópia do core). Não rodado no PC do usuário nem na Simulation.
+
+### Decisão de módulos
+- O Screeps usa `require` por nome de módulo, sem pastas. `adapters/screeps/build.js` junta core + adaptador em `dist/screeps/main.js` (um único arquivo, sem dependências). `dist/` é gerado e está no `.gitignore`.
+
+### Arquivos
+- Criados: `adapters/screeps/build.js`, `mappers/observationMapper.js`, `managers/actionManager.js`, `roles/harvester.js`, `.gitignore`.
+- Alterados: `adapters/screeps/main.js`, `tests/adapters/screeps.test.js`, este log.
+- `core/` não foi alterado.
+
+### Como testar
+1. Na pasta do projeto: `node --test` (esperado: 13 pass, 0 fail).
+2. `node adapters/screeps/build.js`.
+3. Colar TODO o `dist/screeps/main.js` no módulo `main` da Simulation (apagar o anterior).
+4. Com um Spawn chamado `Spawn1` e 200 de energia, no console: `Game.spawns['Spawn1'].spawnCreep([WORK, CARRY, MOVE], 'Agente1')` (esperado: `0`). Criação manual; o gerenciador de Spawn é a Sessão 05.
+5. Esperado no console: `agentes=1 tarefas=N acoes=1 Agente1:gather=moving`, depois `harvesting`; com 50 de energia, `acoes=0`.
+6. No console: `JSON.stringify(Game.creeps['Agente1'].memory)` deve mostrar só `taskId` e `targetId` (textos).
+
+### Limitações
+- Sem entrega (Sessão 04): o Creep cheio fica parado.
+- O core dá 1 agente por tarefa; há 1 tarefa por fonte, então com mais Creeps que fontes sobram ociosos. CONTA 1: avaliar vagas por tarefa antes da Sessão 05.
+- `memory.targetId` é gravado, mas ainda não lido (decisão é refeita a cada tick).
+
+### Próximo passo exato
+1. Usuário roda os passos acima e envia o console.
+2. CONTA 1: revisar a evidência e aceitar ou não a Sessão 03; commit.
+3. Só depois, Sessão 04 (coleta e entrega).
+
 ## 2026-12-30 — CONTA 1 — Commit das Sessões 01 e 02
 
 - Evidência (terminal do usuário): commit `d2ad925` na branch `master`, 13 arquivos. O repositório já existia.

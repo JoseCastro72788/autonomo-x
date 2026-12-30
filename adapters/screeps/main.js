@@ -1,52 +1,23 @@
 'use strict';
 
-// Sessão 01: ler o estado do tick e montar a observação normalizada mínima.
-// Autocontido de propósito: basta colar no módulo "main" da Simulation.
+// Sessão 03: observar (Screeps) -> decidir (core) -> executar (adaptador).
+// Para o jogo, gere o arquivo único com: node adapters/screeps/build.js
+
+const { decide } = require('../../core/services/decisionService');
+const { buildObservation } = require('./mappers/observationMapper');
+const { executeAll } = require('./managers/actionManager');
 
 const LOG_INTERVAL = 1; // após o aceite, aumentar (ex.: 10) para reduzir o log
 
-// Parte do corpo do Creep -> capacidade abstrata
-const CAPABILITY_BY_PART = { move: 'move', work: 'harvest', carry: 'carry' };
-
-function toAgent(creep) {
-  const capabilities = [];
-  creep.body.forEach((part) => {
-    const capability = CAPABILITY_BY_PART[part.type];
-    // parte destruída (hits 0) não conta
-    if (capability && part.hits > 0 && !capabilities.includes(capability)) {
-      capabilities.push(capability);
-    }
-  });
-  return {
-    id: creep.name,
-    status: creep.spawning ? 'unavailable' : 'available',
-    capabilities,
-  };
-}
-
-function toResource(source) {
-  return { id: source.id, type: 'energy', amount: source.energy };
-}
-
-function buildObservation(game) {
-  const resources = [];
-  Object.values(game.rooms).forEach((room) => {
-    room.find(FIND_SOURCES).forEach((source) => resources.push(toResource(source)));
-  });
-  return {
-    gameId: 'screeps',
-    tickOrFrame: game.time,
-    agents: Object.values(game.creeps).map(toAgent),
-    resources,
-    tasks: [], // tarefas entram na Sessão 03
-  };
-}
-
 function loop() {
   const observation = buildObservation(Game);
+  const results = executeAll(decide(observation), Game);
   if (Game.time % LOG_INTERVAL === 0) {
-    console.log(`[tick ${observation.tickOrFrame}] spawns=${Object.keys(Game.spawns).length}`
-      + ` agentes=${observation.agents.length} recursos=${observation.resources.length}`);
+    const summary = results
+      .map((r) => `${r.action.agentId}:${r.action.actionType}=${r.status}`)
+      .join(' ');
+    console.log(`[tick ${observation.tickOrFrame}] agentes=${observation.agents.length}`
+      + ` tarefas=${observation.tasks.length} acoes=${results.length} ${summary}`);
   }
 }
 
