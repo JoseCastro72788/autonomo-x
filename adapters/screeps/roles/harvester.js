@@ -1,9 +1,9 @@
 'use strict';
 
-// Executa a ação abstrata "gather" com a API do Screeps.
+// Executa as ações abstratas "gather" (run) e "deliver" com a API do Screeps.
 
-function moveToSource(creep, source) {
-  const code = creep.moveTo(source);
+function moveToTarget(creep, target) {
+  const code = creep.moveTo(target);
   switch (code) {
     case OK:
       return { status: 'moving', code };
@@ -26,7 +26,7 @@ function run(creep, source) {
     case OK:
       return { status: 'harvesting', code };
     case ERR_NOT_IN_RANGE:
-      return moveToSource(creep, source);
+      return moveToTarget(creep, source);
     case ERR_NOT_ENOUGH_RESOURCES:
       return { status: 'source_empty', code };
     case ERR_BUSY: // ainda nascendo
@@ -36,4 +36,22 @@ function run(creep, source) {
   }
 }
 
-module.exports = { run };
+function deliver(creep, structure) {
+  const code = creep.transfer(structure, RESOURCE_ENERGY);
+  switch (code) {
+    case OK:
+      return { status: 'transferred', code };
+    case ERR_NOT_IN_RANGE:
+      return moveToTarget(creep, structure);
+    case ERR_FULL: // encheu depois da observação: o próximo tick escolhe outro
+      return { status: 'target_full', code };
+    case ERR_NOT_ENOUGH_RESOURCES:
+      return { status: 'empty', code };
+    case ERR_BUSY:
+      return { status: 'busy', code };
+    default: // ERR_NOT_OWNER, ERR_INVALID_TARGET, ERR_INVALID_ARGS
+      return { status: 'transfer_error', code };
+  }
+}
+
+module.exports = { run, deliver };

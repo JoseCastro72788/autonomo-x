@@ -4,7 +4,7 @@
 
 const harvester = require('../roles/harvester');
 
-const RUNNERS = { gather: harvester.run };
+const RUNNERS = { gather: harvester.run, deliver: harvester.deliver };
 
 function execute(action, game) {
   const creep = game.creeps[action.agentId];
@@ -13,9 +13,12 @@ function execute(action, game) {
   if (!target) return { status: 'target_missing' };
   const runner = RUNNERS[action.actionType];
   if (!runner) return { status: 'unknown_action' };
-  // Memory guarda somente IDs, nunca objetos do jogo.
+  // Memory corrompida (null, texto...) é recriada.
+  if (typeof creep.memory !== 'object' || creep.memory === null) creep.memory = {};
+  // Memory guarda somente IDs e o estado de trabalho, nunca objetos do jogo.
   creep.memory.taskId = action.taskId;
   creep.memory.targetId = action.targetId;
+  creep.memory.working = action.actionType === 'deliver';
   return runner(creep, target);
 }
 

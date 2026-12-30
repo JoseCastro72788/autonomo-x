@@ -1,18 +1,44 @@
 # SESSION LOG — Autômato X
 
+## 2026-12-30 — CONTA 1 — Sessão 04: ACEITA (PASS com ressalvas)
+
+- Evidência do usuário: `node --test` 16 pass; Simulation ticks 228–229 `deliver=moving/transferred`, 277–291 volta ao `gather`.
+- Revisão por leitura: adaptador e testes coerentes; Memory recebe só IDs e o booleano `working`.
+- Ressalvas (não bloqueiam): entrega em Extension sem teste nem observação; CPU sem medição útil na Simulation; README pendente.
+- Limite conhecido: 1 agente por tarefa; com 1 Spawn, só 1 Creep entrega por tick.
+- Commit: PENDENTE (terminal do usuário). Mensagem: `feat: sessao 04 - coleta e entrega`. Conferir no `git status` que `core/` não mudou.
+- Próximo passo exato: commit; depois, sessão curta do core (`task.maxAgents` e `agent.currentTaskId`), antes da Sessão 05.
+
+## 2026-12-30 — CONTA 2 — Sessão 04: ciclo observado na Simulation (aguarda aceite da CONTA 1)
+
+- Build novo (com `cpu=`): tick 228 `Temp:deliver=moving`; 229 `deliver=transferred`; 230–233 `acoes=0` com `tarefas=4` (Spawn cheio, Creep aguarda).
+- Depois de gastar energia do Spawn: ticks 277–279 `Temp:gather=moving`, 288–291 `gather=harvesting` (voltou a coletar). A transferência final, antes do 277, não aparece no trecho.
+- O `cancel()` não impediu o nascimento do `Temp2`; com 2 Creeps, ambos agiram sem erro no trecho.
+- `node --test` no PC do usuário, com os 3 testes novos: 16 pass.
+- Próximo passo exato: CONTA 1 avalia o aceite e faz o commit. Antes da Sessão 05, sessão curta do core (ver proposta da CONTA 1).
+
+## 2026-12-30 — CONTA 2 — Sessão 04: coleta e entrega (PARCIAL, falta validar na Simulation)
+
+- `main.js`, mapper e `actionManager.js` já tinham a implementação no disco (origem não registrada neste log). CONTA 2 ajustou `roles/harvester.js` (`run` e `deliver`) e adicionou 3 testes de entrega.
+- Atenção: o `harvester.js` anterior foi sobrescrito sem releitura (se preciso, ver o histórico de versões do OneDrive). `core/` não foi alterado.
+- `node --test` no PC: 13 pass, ANTES dos 3 testes novos (esperado agora: 16 pass).
+- Simulation ticks 33–109: rodava o build antigo (sem `cpu=`, sem tarefa de entrega). Não vale como evidência.
+- Como testar: `node --test`; `node adapters/screeps/build.js`; colar TODO o `dist/screeps/main.js` no módulo `main`; com 1 Creep, esperar `cpu=` no log, `gather=harvesting`, `deliver=moving/transferred` e volta ao `gather`.
+- Próximo passo exato: usuário roda os passos acima e envia o console; depois, aceite da CONTA 1 e commit.
+
 ## 2026-12-30 — CONTA 1 — Sessão 03: ACEITA (PASS com ressalvas)
 
 - Evidência do usuário: `node --test` 13 pass; build OK; Simulation ticks 73–77 `gather=harvesting`; ticks 268–279 Creep cheio e parado (esperado).
 - Revisão por leitura do código: `core/` só importa arquivos do próprio `core/`; Memory recebe apenas IDs.
 - Ressalvas (não bloqueiam): `gather=moving` e `creep.memory` não observados na Simulation (cobertos por teste com `Game` falso); CPU não observada (DoD 8.3); README segue pendente.
-- Commit: FEITO. `6883ac0` em `main` (8 arquivos), `feat: sessao 03 - ciclo ponta a ponta no Screeps`. Branch acompanha `origin/main` (o registro anterior citava `master`). Push ainda não feito.
+- Commit: FEITO. `6883ac0` em `main` (8 arquivos), `feat: sessao 03 - ciclo ponta a ponta no Screeps`. Branch acompanha `origin/main` (o registro anterior citava `master`). Push FEITO (`c0f070d..21f50b9` em `origin/main`). Sessão 03 encerrada.
 
 ### Avaliação do core (proposta, NÃO implementada)
 1. `decide` dá 1 agente por tarefa. Propor `task.maxAgents` (inteiro >= 1, padrão 1), preenchido em ordem de prioridade. O adaptador calcula o número de vagas.
 2. Sem continuidade: a decisão é refeita a cada tick. Com 2 Creeps e 2 fontes, quando um enche, o outro pode trocar para a fonte prioritária. Propor `agent.currentTaskId` opcional (mapeado de `creep.memory.taskId`), atendido antes da distribuição livre.
 - Quando: sessão curta do core depois da Sessão 04 e antes da Sessão 05. Testar a Sessão 04 com 1 Creep.
 - Arquivos alterados: apenas este log.
-- Próximo passo exato: (1) `git commit -am "docs: registra commit da sessao 03"`; (2) `git push`; (3) Sessão 04 (coleta e entrega) só quando pedida.
+- Próximo passo exato: Sessão 04 (coleta e entrega), somente quando o usuário pedir; testar com 1 Creep. Este log tem uma alteração ainda sem commit, que entra no próximo commit.
 
 ## 2026-12-30 — CONTA 2 — Sessão 03: ciclo ponta a ponta comprovado (aguarda aceite da CONTA 1)
 

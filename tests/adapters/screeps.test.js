@@ -11,6 +11,7 @@ const { createObservation } = require('../../core/contracts/observation');
 const CONSTANTS = {
   FIND_SOURCES: 105,
   RESOURCE_ENERGY: 'energy',
+  STRUCTURE_EXTENSION: 'extension',
   OK: 0,
   ERR_NO_PATH: -2,
   ERR_NOT_ENOUGH_RESOURCES: -6,
@@ -29,7 +30,7 @@ function fakeWorld({ harvestCode = 0, free = 50, energy = 3000 } = {}) {
     spawning: false,
     memory: {},
     body: ['work', 'carry', 'move'].map((type) => ({ type, hits: 100 })),
-    store: { getFreeCapacity: () => free },
+    store: { getFreeCapacity: () => free, getUsedCapacity: () => 50 - free },
     harvest: () => { calls.push('harvest'); return harvestCode; },
     moveTo: () => { calls.push('moveTo'); return 0; },
   };
@@ -57,10 +58,10 @@ test('observação Screeps respeita o contrato do core', () => {
   assert.strictEqual(observation.tasks[0].priority, 95);
 });
 
-test('ciclo ponta a ponta: colhe e grava só IDs em Memory', (t) => {
+test('ciclo ponta a ponta: colhe e grava só IDs e estado em Memory', (t) => {
   const world = fakeWorld();
   assert.match(runTick(t, world), /w1:gather=harvesting/);
-  assert.deepStrictEqual(world.creep.memory, { taskId: 'gather-s1', targetId: 's1' });
+  assert.deepStrictEqual(world.creep.memory, { taskId: 'gather-s1', targetId: 's1', working: false });
 });
 
 test('fora de alcance: move até a fonte', (t) => {
@@ -69,7 +70,7 @@ test('fora de alcance: move até a fonte', (t) => {
   assert.deepStrictEqual(world.calls, ['harvest', 'moveTo']);
 });
 
-test('cheio ou fonte vazia: nenhuma ação', (t) => {
+test('cheio sem destino ou fonte vazia: nenhuma ação', (t) => {
   const full = fakeWorld({ free: 0 });
   assert.match(runTick(t, full), /acoes=0/);
   t.mock.restoreAll();
@@ -86,4 +87,39 @@ test('arquivo único carrega sem require externo e executa o loop', () => {
   });
   module.exports.loop();
   assert.match(lines[0], /w1:gather=harvesting/);
+});
+
+// Mundo com o Creep carregado e um Spawn com espaço.
+function deliveryWorld({ free = 0, transferCode = 0, spawnFree = 100 } = {}) {
+  const world = fakeWorld({ free });
+  const spawn = world.game.spawns.Spawn1;
+  Object.assign(spawn, { id: 'sp1', store: { getFreeCapacity: () => spawnFree } });
+  const find = world.game.getObjectById;
+  world.game.getObjectById = (id) => (id === 'sp1' ? spawn : find(id));
+  world.creep.transfer = () => { world.calls.push('transfer'); return transferCode; };
+  return world;
+}
+
+test('cheio: entrega no Spawn e marca o estado de entrega', (t) => {
+  const world = deliveryWorld();
+  assert.match(runTick(t, world), /w1:deliver=transferred/);
+  assert.strictEqual(world.creep.memory.working, true);
+});
+
+test('carga parcial: mantém o estado anterior', (t) => {
+  const delivering = deliveryWorld({ free: 30 });
+  delivering.creep.memory = { working: true };
+  assert.match(runTick(t, delivering), /w1:deliver=transferred/);
+  t.mock.restoreAll();
+  assert.match(runTick(t, deliveryWorld({ free: 30 })), /w1:gather=harvesting/);
+});
+
+test('entrega fora de alcance move; destino cheio é tratado', (t) => {
+  const far = deliveryWorld({ transferCode: -9 });
+  assert.match(runTick(t, far), /w1:deliver=moving/);
+  assert.deepStrictEqual(far.calls, ['transfer', 'moveTo']);
+  t.mock.restoreAll();
+  assert.match(runTick(t, deliveryWorld({ transferCode: -8 })), /deliver=target_full/);
+  t.mock.restoreAll();
+  assert.match(runTick(t, deliveryWorld({ spawnFree: 0 })), /acoes=0/);
 });
