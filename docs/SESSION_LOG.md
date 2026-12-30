@@ -1,5 +1,12 @@
 # SESSION LOG — Autômato X
 
+## 2026-12-30 — CONTA 1 — Commit das Sessões 01 e 02
+
+- Evidência (terminal do usuário): commit `d2ad925` na branch `master`, 13 arquivos. O repositório já existia.
+- Avisos de LF/CRLF do Git no Windows: sem erro.
+- Arquivos alterados depois do commit: apenas este log.
+- Próximo passo exato: Sessão 03 do Adendo 1.1, somente quando o usuário pedir. Começar decidindo como levar `core/` ao Screeps (módulos sem pastas vs. `require('../...')`), verificando a documentação oficial. README (Sessão 00) segue pendente.
+
 ## 2026-12-30 — CONTA 1 — Sessão 02: ACEITA (PASS) no PC do usuário
 
 - Evidência (saída de `node --test` enviada pelo usuário): 10 testes, 10 pass, 0 fail.
