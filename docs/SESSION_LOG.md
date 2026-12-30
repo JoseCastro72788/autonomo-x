@@ -1,0 +1,74 @@
+# SESSION LOG — Autômato X
+
+## 2026-12-30 — CONTA 1 — Sessão 02: ACEITA (PASS) no PC do usuário
+
+- Evidência (saída de `node --test` enviada pelo usuário): 10 testes, 10 pass, 0 fail.
+- Sessões 01 e 02 do Adendo 1.1 aceitas.
+- Arquivos alterados: apenas este log.
+- Próximo passo exato: commit Git do estado atual (ainda não confirmado). Depois, somente quando o usuário pedir, Sessão 03, começando pela decisão de módulos (Screeps sem pastas vs. `require('../...')` do core). README (Sessão 00) segue pendente.
+
+## 2026-12-30 — CONTA 1 — Sessão 01: ACEITA (PASS)
+
+- Evidência (console da Simulation enviado pelo usuário): ticks 145–149 e 152–156, `spawns=1 agentes=0 recursos=4`, sem erros. Os ticks 150–151 não aparecem no trecho enviado.
+- O erro anterior (`Unexpected string`) não aparece mais.
+- Não verificado na sala: mapeamento de Creeps (havia 0); coberto só por teste com `Game` falso.
+- Sessão 02: PASS só no ambiente da IA; falta rodar no PC do usuário.
+- Arquivos alterados: apenas este log.
+- Próximo passo exato: (1) usuário roda `node --test` na pasta do projeto (esperado: 10 pass, 0 fail); (2) commit Git; (3) só quando pedido, Sessão 03, começando pela decisão de módulos (Screeps sem pastas vs. `require('../...')` do core).
+
+## 2026-12-30 — CONTA 1 — Sessão 01: 1º teste na Simulation FALHOU
+
+- Resultado observado: console repetiu `Unexpected string` a cada tick (erro de sintaxe no carregamento).
+- `adapters/screeps/main.js` no disco conferido por leitura; nenhum código alterado. Hipótese (não confirmada): sobrou código antigo no módulo `main` ou a colagem ficou incompleta/alterada.
+- Sessão 01 continua PARCIAL. Arquivos alterados: apenas este log.
+- Próximo passo exato: no módulo `main`, selecionar tudo (Ctrl+A), apagar, colar o arquivo inteiro, salvar e enviar o console. Se o erro persistir, pedir o conteúdo do módulo como está no editor.
+
+## 2026-12-30 — CONTA 1 — Sessões 01 e 02 do Adendo 1.1: código implementado
+
+### Status dos critérios de aceite
+- Sessão 01: PARCIAL. Código pronto e testado com `Game` falso; FALTA confirmar execução por tick na Simulation.
+- Sessão 02: PASS em testes locais (Node 22, Linux, ambiente da IA). Ainda não rodados no PC do usuário.
+
+### O que foi feito
+- Sessão 01: entrada do adaptador que lê o estado e monta a observação mínima (`tasks: []`), com 1 log por tick (`LOG_INTERVAL`). Autorizada pelo pedido explícito do usuário.
+- Sessão 02: contratos Observation, Agent, Task e Action; priorização/seleção pura; `decide(observation)` (1 tarefa por agente).
+- `node --test`: 10 testes, 10 passaram, 0 falhas (inclui 2 do adaptador).
+
+### Arquivos criados
+- `core/contracts/`: `validation.js`, `agent.js`, `task.js`, `action.js`, `observation.js`
+- `core/policies/prioritization.js`
+- `core/services/decisionService.js`
+- `adapters/screeps/main.js`
+- `tests/core/`: `contracts.test.js`, `decision.test.js`
+- `tests/adapters/screeps.test.js`
+
+### Pendências e riscos
+- DECIDIR NA SESSÃO 03: o editor do Screeps usa módulos sem pastas; os `require('../...')` do core não devem funcionar lá. Será preciso um passo de build/achatamento antes de o adaptador importar o core. Verificar na documentação de módulos. Por isso `main.js` é autocontido hoje.
+- CPU não observada. Sem commit Git. README não existe (entregável da Sessão 00).
+
+### Próximo passo exato
+1. Usuário cola `adapters/screeps/main.js` no módulo `main` da Simulation, avança alguns ticks e informa o console (esperado: `[tick N] spawns=1 agentes=0 recursos=2`, com N crescendo; os números dependem da sala).
+2. Com essa evidência, marcar a Sessão 01 como aceita.
+3. Só então iniciar a Sessão 03 (começando pela decisão de módulos acima).
+
+## 2026-12-30 — CONTA 1 — Sessões 01 e 02 do Adendo 1.1: NÃO INICIADAS (bloqueio resolvido)
+
+### O que foi feito
+- Log criado; estrutura de pastas conferida. Não há arquivos de código.
+- O PDF não pôde ser lido pelo MCP filesystem (`read_media_file` recusa PDF; `read_text_file` corrompe os blocos comprimidos).
+- O PDF foi anexado no chat e transcrito para `docs/PROJECT_DOSSIER.md` (usar este arquivo daqui em diante).
+
+### Arquivos alterados
+- `docs/PROJECT_DOSSIER.md` (criado)
+- `docs/SESSION_LOG.md`
+- Nenhum arquivo em `core/`, `adapters/` ou `tests/`.
+
+### Escopo lido (Adendo 1.1, seção E)
+- Sessão 01: entrada do adaptador Screeps, leitura do estado, observação normalizada mínima, confirmar execução por tick.
+- Sessão 02: contratos simples de Observation, Agent, Task e Action; funções puras de priorização/seleção e testes locais.
+- Este roadmap substitui as Sessões 01 e 02 do capítulo 6.
+
+### Próximo passo exato
+1. Executar a Sessão 01 (em `adapters/screeps/`), com autorização explícita do usuário por estar fora de `core/`.
+2. Executar a Sessão 02 (`core/` e `tests/core/`).
+3. A confirmação "por tick" da Sessão 01 depende de o usuário rodar o script na Simulation; não marcar como aceita sem essa evidência.
