@@ -1,5 +1,14 @@
 # SESSION LOG — Autômato X
 
+## 2026-12-30 — CONTA 3 (QA) — Sessão 06 (etapa 3): build e Simulation — PASS
+
+- Build no PC do usuário OK (`dist/screeps/main.js` contém `UPGRADE_PRIORITY`).
+- Spawn cheio: `upgrade=moving` (tick 5297) e `upgrading` (5308); progresso do Controller 0 -> 6.
+- Após `suicide()` de 1 Creep: `spawn=spawning` (5328), o outro volta a `deliver=moving` (5329) e `transferred` (5330).
+- Sem erros no trecho enviado. `tired` alternado é fadiga com carga. CPU sem medição (0.00 na Simulation).
+- Sessão 06 ACEITA. Código sem alteração nesta etapa; `adapters/pokemon/` fora do commit.
+- Próximo passo: commit e push deste log; depois, definir a próxima sessão.
+
 ## 2026-12-30 — CONTA 3 — Sessão 06 (etapa 2): tarefa `upgrade` — PASS
 
 - `observationMapper.js`: tarefa `upgrade` só com Controller `my=true`; prioridade 10; `maxAgents` = max(1, Creeps); nunca vira `currentTaskId`.
@@ -8,7 +17,8 @@
 - IA (Node 22): verificação em cópia reduzida (mapper + decisão simplificada), OK. O arquivo de teste real NÃO foi rodado.
 - Risco: com mais de uma sala própria, um Creep pode ser enviado ao Controller de outra sala.
 - PC do usuário: `node --test` 48 pass. Etapa 2 ACEITA.
-- Próximo passo: commit e push, e então etapa 3 (build + Simulation), quando pedida.
+- Commit `128877b` em `main` e push FEITO (`7635a46..128877b`).
+- Próximo passo: etapa 3 (build + Simulation), quando pedida.
 
 ## 2026-12-30 — CONTA 3 — Sessão 06 (etapa 1): execução de `upgrade` — PASS
 
