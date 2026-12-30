@@ -1,13 +1,23 @@
 # SESSION LOG — Autômato X
 
+## 2026-12-30 — CONTA 1 — Core: `task.maxAgents` e `agent.currentTaskId`
+
+- `maxAgents`: inteiro >= 1, padrão 1. `currentTaskId`: opcional; atendido antes da distribuição livre (mesmo havendo tarefa mais prioritária).
+- Ambiente da IA (cópia do core, Node 22): 14 pass. Falta rodar no PC (esperado: 22 pass). Testes de adapters não rodados aqui.
+- Alterados: `core/contracts/{agent,task}.js`, `core/services/decisionService.js`, `tests/core/{contracts,decision}.test.js`, este log.
+- `adapters/` intocado: o mapper ainda não envia os campos novos. Sem commit.
+- PC do usuário: `node --test` 22 pass, 0 fail. ACEITA (PASS). Commit pendente.
+- Próximo passo exato: commit e push. Depois, quando pedido, ligar no adaptador `currentTaskId` (de `creep.memory.taskId`) e `maxAgents`.
+
 ## 2026-12-30 — CONTA 1 — Sessão 04: ACEITA (PASS com ressalvas)
 
 - Evidência do usuário: `node --test` 16 pass; Simulation ticks 228–229 `deliver=moving/transferred`, 277–291 volta ao `gather`.
 - Revisão por leitura: adaptador e testes coerentes; Memory recebe só IDs e o booleano `working`.
 - Ressalvas (não bloqueiam): entrega em Extension sem teste nem observação; CPU sem medição útil na Simulation; README pendente.
 - Limite conhecido: 1 agente por tarefa; com 1 Spawn, só 1 Creep entrega por tick.
-- Commit: PENDENTE (terminal do usuário). Mensagem: `feat: sessao 04 - coleta e entrega`. Conferir no `git status` que `core/` não mudou.
-- Próximo passo exato: commit; depois, sessão curta do core (`task.maxAgents` e `agent.currentTaskId`), antes da Sessão 05.
+- Commit: FEITO. `db780de` em `main` (6 arquivos), `core/` sem mudanças. Push FEITO (`21f50b9..db780de` em `origin/main`). Sessão 04 encerrada.
+- `adapters/pokemon/` está não rastreada, fora deste commit e sem registro neste log.
+- Próximo passo exato: quando o usuário pedir, sessão curta do core (`task.maxAgents` e `agent.currentTaskId`), antes da Sessão 05.
 
 ## 2026-12-30 — CONTA 2 — Sessão 04: ciclo observado na Simulation (aguarda aceite da CONTA 1)
 

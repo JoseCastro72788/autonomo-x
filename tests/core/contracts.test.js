@@ -32,3 +32,21 @@ test('observação inválida é rejeitada', () => {
 test('ação exige os campos obrigatórios', () => {
   assert.throws(() => createAction({ agentId: 'a1' }), TypeError);
 });
+
+test('maxAgents tem padrão 1 e rejeita valores inválidos', () => {
+  assert.strictEqual(createObservation(base()).tasks[0].maxAgents, 1);
+  [0, 1.5, '2', null].forEach((value) => {
+    const input = base();
+    input.tasks[0].maxAgents = value;
+    assert.throws(() => createObservation(input), TypeError);
+  });
+});
+
+test('currentTaskId é opcional e não aceita texto vazio', () => {
+  assert.strictEqual('currentTaskId' in createObservation(base()).agents[0], false);
+  const input = base();
+  input.agents[0].currentTaskId = 't1';
+  assert.strictEqual(createObservation(input).agents[0].currentTaskId, 't1');
+  input.agents[0].currentTaskId = '';
+  assert.throws(() => createObservation(input), TypeError);
+});

@@ -38,3 +38,34 @@ test('sem agentes ou sem tarefas não há ações', () => {
   assert.deepStrictEqual(decide(observe([], [task('t1', 1)])), []);
   assert.deepStrictEqual(decide(observe([agent('a1', [])], [])), []);
 });
+
+const slots = (id, priority, maxAgents) => Object.assign(task(id, priority), { maxAgents });
+const busy = (id, currentTaskId, capabilities = [], status = 'available') => (
+  Object.assign(agent(id, capabilities, status), { currentTaskId })
+);
+
+test('maxAgents preenche vagas em ordem de prioridade', () => {
+  const agents = [agent('a1', []), agent('a2', []), agent('a3', [])];
+  const actions = decide(observe(agents, [slots('low', 1, 2), slots('high', 9, 2)]));
+  assert.deepStrictEqual(pairs(actions), ['a1:high', 'a2:high', 'a3:low']);
+});
+
+test('agente mantém a tarefa atual antes da distribuição livre', () => {
+  const agents = [busy('a1', 'low'), agent('a2', [])];
+  const actions = decide(observe(agents, [task('low', 1), task('high', 9)]));
+  assert.deepStrictEqual(pairs(actions), ['a2:high', 'a1:low']);
+});
+
+test('continuidade respeita maxAgents e realoca o excedente', () => {
+  const agents = [busy('a1', 'low'), busy('a2', 'low')];
+  const actions = decide(observe(agents, [task('low', 1), task('high', 9)]));
+  assert.deepStrictEqual(pairs(actions), ['a2:high', 'a1:low']);
+});
+
+test('tarefa atual inexistente ou incompatível cai na distribuição livre', () => {
+  assert.deepStrictEqual(pairs(decide(observe([busy('a1', 'gone')], [task('t1', 1)]))), ['a1:t1']);
+  const tasks = [task('mine', 9, ['harvest']), task('walk', 1)];
+  assert.deepStrictEqual(pairs(decide(observe([busy('a1', 'mine')], tasks))), ['a1:walk']);
+  const off = [busy('a1', 't1', [], 'unavailable')];
+  assert.deepStrictEqual(decide(observe(off, [task('t1', 1)])), []);
+});
