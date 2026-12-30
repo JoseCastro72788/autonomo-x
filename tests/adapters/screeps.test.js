@@ -19,12 +19,16 @@ const CONSTANTS = {
   ERR_NOT_IN_RANGE: -9,
   ERR_TIRED: -11,
   ERR_BUSY: -4,
+  CARRY_CAPACITY: 50,
+  TERRAIN_MASK_WALL: 1,
 };
 Object.assign(global, CONSTANTS);
 
 function fakeWorld({ harvestCode = 0, free = 50, energy = 3000 } = {}) {
   const calls = [];
-  const source = { id: 's1', energy, pos: { roomName: 'W1N1' } };
+  const source = { id: 's1', energy, pos: { x: 10, y: 10, roomName: 'W1N1' } };
+  // Parede na coluna x=9: sobram 5 casas livres em volta da fonte.
+  const terrain = { get: (x) => (x === 9 ? 1 : 0) };
   const creep = {
     name: 'w1',
     spawning: false,
@@ -38,7 +42,7 @@ function fakeWorld({ harvestCode = 0, free = 50, energy = 3000 } = {}) {
     time: 42,
     spawns: { Spawn1: { pos: { roomName: 'W1N1', getRangeTo: () => 5 } } },
     creeps: { w1: creep },
-    rooms: { W1N1: { find: () => [source] } },
+    rooms: { W1N1: { find: () => [source], getTerrain: () => terrain } },
     getObjectById: (id) => (id === 's1' ? source : null),
   };
   return { game, creep, calls };
@@ -56,6 +60,26 @@ test('observação Screeps respeita o contrato do core', () => {
   const observation = createObservation(buildObservation(fakeWorld().game));
   assert.strictEqual(observation.tasks[0].targetId, 's1');
   assert.strictEqual(observation.tasks[0].priority, 95);
+});
+
+test('currentTaskId: só vai se a tarefa existe e o Creep pode fazê-la', () => {
+  const agentOf = (world, taskId) => {
+    world.creep.memory = { taskId };
+    return buildObservation(world.game).agents[0];
+  };
+  assert.strictEqual(agentOf(fakeWorld(), 'gather-s1').currentTaskId, 'gather-s1');
+  assert.strictEqual('currentTaskId' in agentOf(fakeWorld(), 'gather-sumiu'), false);
+  assert.strictEqual('currentTaskId' in agentOf(fakeWorld({ energy: 0 }), 'gather-s1'), false);
+  // Cheio: passa a entregar, então a coleta salva não vale mais.
+  assert.strictEqual('currentTaskId' in agentOf(fakeWorld({ free: 0 }), 'gather-s1'), false);
+});
+
+test('maxAgents: casas livres na fonte e cargas no destino', () => {
+  const { tasks } = buildObservation(deliveryWorld({ spawnFree: 120 }).game);
+  assert.deepStrictEqual(tasks.map((task) => [task.id, task.maxAgents]), [
+    ['gather-s1', 5],
+    ['deliver-sp1', 3],
+  ]);
 });
 
 test('ciclo ponta a ponta: colhe e grava só IDs e estado em Memory', (t) => {

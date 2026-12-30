@@ -2,6 +2,8 @@
 
 // Traduz o estado do Screeps para os contratos do core. Não executa ações.
 
+const { canPerform } = require('../../../core/policies/prioritization');
+
 // Parte do corpo do Creep -> capacidade abstrata
 const CAPABILITY_BY_PART = { move: 'move', work: 'harvest', carry: 'carry' };
 const GATHER_CAPABILITIES = ['harvest', 'carry', 'move'];
@@ -40,8 +42,22 @@ function toResource(source) {
   return { id: source.id, type: 'energy', amount: source.energy };
 }
 
+// Vagas de coleta: casas vizinhas da fonte que não são parede (mínimo 1).
+function countOpenTiles(source, terrain) {
+  let open = 0;
+  for (let dx = -1; dx <= 1; dx += 1) {
+    for (let dy = -1; dy <= 1; dy += 1) {
+      if ((dx !== 0 || dy !== 0)
+        && (terrain.get(source.pos.x + dx, source.pos.y + dy) & TERRAIN_MASK_WALL) === 0) {
+        open += 1;
+      }
+    }
+  }
+  return Math.max(1, open);
+}
+
 // Fontes mais perto de um Spawn da mesma sala ganham prioridade maior.
-function toGatherTask(source, spawns) {
+function toGatherTask(source, spawns, terrain) {
   const ranges = spawns
     .filter((spawn) => spawn.pos.roomName === source.pos.roomName)
     .map((spawn) => spawn.pos.getRangeTo(source));
@@ -51,6 +67,7 @@ function toGatherTask(source, spawns) {
     type: 'gather',
     targetId: source.id,
     priority: BASE_PRIORITY - penalty,
+    maxAgents: countOpenTiles(source, terrain),
     requiredCapabilities: GATHER_CAPABILITIES,
   };
 }
@@ -66,6 +83,8 @@ function toDeliverTask(structure, priority) {
     type: 'deliver',
     targetId: structure.id,
     priority,
+    // Vagas de entrega: cargas de 1 parte CARRY necessárias para encher o destino.
+    maxAgents: Math.ceil(structure.store.getFreeCapacity(RESOURCE_ENERGY) / CARRY_CAPACITY),
     requiredCapabilities: DELIVER_CAPABILITIES,
   };
 }
@@ -79,23 +98,33 @@ function toDeliverTasks(game, spawns) {
   ];
 }
 
+// Continuidade: só envia o taskId salvo se a tarefa existe neste tick e o agente ainda pode fazê-la.
+function toAgentWithTask(creep, tasksById) {
+  const agent = toAgent(creep);
+  const task = creep.memory ? tasksById.get(creep.memory.taskId) : undefined;
+  if (!task || !canPerform(agent, task)) return agent;
+  return Object.assign(agent, { currentTaskId: task.id });
+}
+
 function buildObservation(game) {
   const sources = [];
   Object.values(game.rooms).forEach((room) => {
     room.find(FIND_SOURCES).forEach((source) => sources.push(source));
   });
   const spawns = Object.values(game.spawns);
+  const tasks = [
+    ...sources
+      .filter((source) => source.energy > 0)
+      .map((source) => toGatherTask(source, spawns, game.rooms[source.pos.roomName].getTerrain())),
+    ...toDeliverTasks(game, spawns),
+  ];
+  const tasksById = new Map(tasks.map((task) => [task.id, task]));
   return {
     gameId: 'screeps',
     tickOrFrame: game.time,
-    agents: Object.values(game.creeps).map(toAgent),
+    agents: Object.values(game.creeps).map((creep) => toAgentWithTask(creep, tasksById)),
     resources: sources.map(toResource),
-    tasks: [
-      ...sources
-        .filter((source) => source.energy > 0)
-        .map((source) => toGatherTask(source, spawns)),
-      ...toDeliverTasks(game, spawns),
-    ],
+    tasks,
   };
 }
 

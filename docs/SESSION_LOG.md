@@ -1,13 +1,25 @@
 # SESSION LOG — Autômato X
 
+## 2026-12-30 — CONTA 1 — Adaptador Screeps: `currentTaskId` e `maxAgents` (falta validar)
+
+- `currentTaskId` = `creep.memory.taskId`, só se a tarefa existe no tick e o Creep pode fazê-la (`canPerform`).
+- `maxAgents`: coleta = casas sem parede em volta da fonte; entrega = ceil(espaço livre / `CARRY_CAPACITY`).
+- Alterados: `adapters/screeps/mappers/observationMapper.js`, `tests/adapters/screeps.test.js`, este log. `core/` intocado.
+- NÃO rodado. No PC: `node --test` (esperado: 24 pass), `node adapters/screeps/build.js`, Simulation com 2+ Creeps. Sem commit.
+- Limites: vagas ignoram estruturas bloqueando casas e o tamanho do CARRY; `no_path` mantém a mesma tarefa no tick seguinte.
+- Próximo passo exato: usuário roda os testes e envia o resultado; aceite e commit antes da Sessão 05.
+- PC do usuário: `node --test` 24 pass, 0 fail. Falta build e Simulation com 2+ Creeps antes do aceite.
+- ACEITA (PASS com ressalvas). Build OK; tick 1235: 3 `deliver` simultâneos; Memory: 3 Creeps na mesma fonte, `Temp` em `deliver` com `working=true`.
+- Ressalva: continuidade não distinguida da prioridade na Simulation (coberta só por teste). Próximo passo: commit e push; depois Sessão 05.
+
 ## 2026-12-30 — CONTA 1 — Core: `task.maxAgents` e `agent.currentTaskId`
 
 - `maxAgents`: inteiro >= 1, padrão 1. `currentTaskId`: opcional; atendido antes da distribuição livre (mesmo havendo tarefa mais prioritária).
 - Ambiente da IA (cópia do core, Node 22): 14 pass. Falta rodar no PC (esperado: 22 pass). Testes de adapters não rodados aqui.
 - Alterados: `core/contracts/{agent,task}.js`, `core/services/decisionService.js`, `tests/core/{contracts,decision}.test.js`, este log.
 - `adapters/` intocado: o mapper ainda não envia os campos novos. Sem commit.
-- PC do usuário: `node --test` 22 pass, 0 fail. ACEITA (PASS). Commit pendente.
-- Próximo passo exato: commit e push. Depois, quando pedido, ligar no adaptador `currentTaskId` (de `creep.memory.taskId`) e `maxAgents`.
+- PC do usuário: `node --test` 22 pass, 0 fail. ACEITA (PASS). Commit FEITO: `a27b39d` em `main` (6 arquivos). Push FEITO (`db780de..a27b39d` em `origin/main`). Sessão encerrada.
+- Próximo passo exato: quando pedido, ligar no adaptador `currentTaskId` (de `creep.memory.taskId`) e `maxAgents`, antes da Sessão 05.
 
 ## 2026-12-30 — CONTA 1 — Sessão 04: ACEITA (PASS com ressalvas)
 
