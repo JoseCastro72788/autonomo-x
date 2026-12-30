@@ -1,5 +1,23 @@
 # SESSION LOG — Autômato X
 
+## 2026-12-30 — CONTA 1 — Sessão 05 (etapa 2): política de população (falta rodar no PC)
+
+- Criados: `core/policies/population.js` e `tests/core/population.test.js`. Alterado: este log. `adapters/` intocado. Sem commit.
+- `planPopulation({ currentAgents, minAgents }) -> { spawn: n }`, com n = max(0, minAgents - currentAgents). Entradas: inteiros >= 0, senão `TypeError`.
+- `currentAgents` é contagem e inclui Creeps ainda nascendo (quem chama conta).
+- Teste no ambiente da IA (Node 22, só o arquivo novo): 4 pass. No PC: `node --test` (esperado: 33 pass).
+- PC do usuário: `node --test` 33 pass, 0 fail (inclui os 5 do `spawnManager`). Core ACEITO; commit pendente.
+- Próximo passo exato: CONTA 2 liga em `main.js` (se `spawn > 0`, chamar `spawnWorker`, que cria 1 por vez), inclui no build e testa na Simulation.
+
+## 2026-12-30 — CONTA 2 — Sessão 05 (etapa 1): `spawnManager` (PARCIAL)
+
+- Criados: `adapters/screeps/managers/spawnManager.js` (corpo, custo, `spawnCreep`, códigos de retorno) e `tests/adapters/spawnManager.test.js`. Alterado: este log. `core/` intocado. Sem commit.
+- `spawnWorker(game, spawn)` cria no máximo 1 trabalhador e NÃO decide a população. Corpo: 1 a 3x [WORK,CARRY,MOVE]; sem Creeps, usa a energia disponível.
+- Teste no ambiente da IA (Node 22, só o arquivo novo): 5 pass. No PC: `node --test` (esperado: 29 pass).
+- Simulation Room: ainda nada a testar; o módulo não é chamado por `main.js` (nem entra no build).
+- Próximo passo exato: CONTA 1 cria a política pura em `core/policies/population.js` (proposta: `planPopulation({ currentAgents, minAgents }) -> { spawn: n }`, contando Creeps ainda nascendo) com teste. Depois, CONTA 2 liga em `main.js`, gera o build e testa na Simulation (Spawn1 sem Creeps deve criar sozinho).
+- Pendência para a Sessão 08: limpar `Memory.creeps` de Creeps mortos.
+
 ## 2026-12-30 — CONTA 1 — Adaptador Screeps: `currentTaskId` e `maxAgents` (falta validar)
 
 - `currentTaskId` = `creep.memory.taskId`, só se a tarefa existe no tick e o Creep pode fazê-la (`canPerform`).
@@ -11,6 +29,7 @@
 - PC do usuário: `node --test` 24 pass, 0 fail. Falta build e Simulation com 2+ Creeps antes do aceite.
 - ACEITA (PASS com ressalvas). Build OK; tick 1235: 3 `deliver` simultâneos; Memory: 3 Creeps na mesma fonte, `Temp` em `deliver` com `working=true`.
 - Ressalva: continuidade não distinguida da prioridade na Simulation (coberta só por teste). Próximo passo: commit e push; depois Sessão 05.
+- Commit `b78ed07` em `main` (3 arquivos) e push FEITO (`a27b39d..b78ed07`). Sessão encerrada. Próximo passo exato: Sessão 05, quando pedido.
 
 ## 2026-12-30 — CONTA 1 — Core: `task.maxAgents` e `agent.currentTaskId`
 
