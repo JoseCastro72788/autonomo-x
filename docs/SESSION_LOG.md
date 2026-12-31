@@ -1,5 +1,14 @@
 # SESSION LOG — Autômato X
 
+## 2026-12-30 — CONTA 1 — Sessão 07 (etapa 2): política de economia no core
+
+- Criados `core/policies/economy.js` (`planEconomy`) e `tests/core/economy.test.js` (5 casos).
+- Normal: build 50, upgrade 10, `upgradeMaxAgents` = max(1, workers). `ticksToDowngrade` < 4000: upgrade 60 com 1 agente.
+- IA (Node 22): 5 pass, em cópia condensada no ambiente isolado.
+- PC do usuário: `node --test` 58 pass. Etapa 2 ACEITA. Commit das etapas 1 e 2 a cargo do usuário.
+- Como testar: `node --test` (esperado: 58 pass, 0 fail). Na Simulation nada muda ainda. `adapters/` intocado. Sem commit, sem build.
+- Próximo passo: etapa 3 (mapper usa a política e cria a tarefa `build`), quando pedida.
+
 ## 2026-12-30 — CONTA 1 — Sessão 07 (etapa 1): execução de `build` — PASS
 
 - Proposta aprovada pelo usuário.
