@@ -4,9 +4,14 @@
 
 const harvester = require('../roles/harvester');
 
-const RUNNERS = { gather: harvester.run, deliver: harvester.deliver, upgrade: harvester.upgrade };
+const RUNNERS = {
+  gather: harvester.run,
+  deliver: harvester.deliver,
+  upgrade: harvester.upgrade,
+  build: harvester.build,
+};
 // Ações que gastam a carga: mantêm o Creep no estado de entrega enquanto houver energia.
-const SPENDING_ACTIONS = ['deliver', 'upgrade'];
+const SPENDING_ACTIONS = ['deliver', 'upgrade', 'build'];
 
 function execute(action, game) {
   const creep = game.creeps[action.agentId];

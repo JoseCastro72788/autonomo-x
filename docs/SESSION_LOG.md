@@ -1,5 +1,20 @@
 # SESSION LOG — Autômato X
 
+## 2026-12-30 — CONTA 1 — Sessão 07 (etapa 1): execução de `build` — PASS
+
+- Proposta aprovada pelo usuário.
+- PC do usuário: `node --test` 53 pass. Etapa 1 ACEITA. Sem commit.
+- `roles/harvester.js`: `build` (`creep.build`, `moveTo` se longe). `managers/actionManager.js`: runner `build` e `working = true`.
+- Criado `tests/adapters/construction.test.js` (5 casos). Na IA: 5 pass, em cópia reduzida.
+- Como testar: `node --test` (esperado: 53 pass, 0 fail). Na Simulation nada muda ainda: o mapper não cria a tarefa. `core/` intocado. Sem commit, sem build.
+- Próximo passo: etapa 2 (`core/policies/economy.js` + teste): entrega > build (50) > upgrade (10); upgrade urgente (60) com 1 Creep.
+
+## 2026-12-30 — CONTA 1 — Proposta: Sessão 07, builder e economia (aguarda OK)
+
+- Etapas (1 por turno): (1) executar `build`; (2) política de economia no core; (3) mapper cria a tarefa `build`; (4) build e Simulation.
+- Roteiro: a Sessão 06 do dossiê (hauling/containers) NÃO foi feita; a 06 executada foi o upgrade. Fica pendente.
+- Código sem alteração; testes não rodados. Próximo passo: usuário aprova; depois, etapa 1.
+
 ## 2026-12-30 — CONTA 3 (QA) — Sessão 06 (etapa 3): build e Simulation — PASS
 
 - Build no PC do usuário OK (`dist/screeps/main.js` contém `UPGRADE_PRIORITY`).
