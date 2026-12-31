@@ -1,5 +1,16 @@
 # SESSION LOG — Autômato X
 
+## 2026-12-30 — CONTA 3 (QA) — Sessão 07 (etapa 4): build e Simulation — PASS
+
+- Build no PC do usuário OK (`dist/screeps/main.js` contém `planEconomy`).
+- Canteiro de Road: `build=moving` (tick 161) e `building` (180), sem `upgrade` no trecho; `build` sumiu no 520 (obra concluída).
+- Obra concluída: `upgrade=moving` (546) e `upgrading` (565).
+- Novo canteiro + `suicide()` (602): `spawn=spawning` (603); com espaço no Spawn, `deliver` (637 a 686); Spawn cheio, volta a `build` (687).
+- Ticks 683-686: um entrega e outro constrói. Esperado: vagas de entrega = ceil(espaço livre / 50).
+- Sem erros nos trechos enviados. Valor numérico do progresso não anotado (avanço inferido pela conclusão da obra). Urgência de downgrade: só testes unitários.
+- Sessão 07 ACEITA. Código sem alteração nesta etapa; `adapters/pokemon/` fora do commit.
+- Próximo passo: commit e push; depois, definir a próxima sessão (hauling/containers segue pendente).
+
 ## 2026-12-30 — CONTA 2 — Sessão 07 (etapa 3): mapper cria a tarefa `build` — PASS
 
 - `observationMapper.js`: tarefa `build` por canteiro próprio em sala com Controller `my=true`; prioridades e `upgradeMaxAgents` via `planEconomy` (removida `UPGRADE_PRIORITY`).
