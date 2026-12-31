@@ -4,6 +4,7 @@
 
 const { canPerform } = require('../../../core/policies/prioritization');
 const { planEconomy } = require('../../../core/policies/economy');
+const { isMinerBody } = require('../roles/miner');
 
 // Parte do corpo do Creep -> capacidade abstrata
 const CAPABILITY_BY_PART = { move: 'move', work: 'harvest', carry: 'carry' };
@@ -15,6 +16,12 @@ const SPAWN_DELIVERY_PRIORITY = 110;
 const EXTENSION_DELIVERY_PRIORITY = 105;
 const UPGRADE_CAPABILITIES = ['upgrade', 'carry', 'move'];
 const BUILD_CAPABILITIES = ['build', 'carry', 'move'];
+const WITHDRAW_CAPABILITIES = ['withdraw', 'carry', 'move'];
+// Acima de qualquer gather (máximo BASE_PRIORITY).
+const WITHDRAW_PRIORITY = 101;
+// Só o minerador tem a capacidade mine, então a prioridade só ordena as tarefas mine entre si.
+const MINE_PRIORITY = 100;
+const MINE_CAPABILITIES = ['mine', 'move'];
 // Tarefas que gastam a carga e nunca são retomadas via currentTaskId.
 const SPENDING_TYPES = ['upgrade', 'build'];
 
@@ -26,6 +33,12 @@ function isDelivering(creep) {
   return Boolean(creep.memory) && creep.memory.working === true;
 }
 
+// Minerador: WORK e MOVE vivas e corpo sem CARRY (CARRY destruída não faz um minerador).
+function isMiner(creep, capabilities) {
+  return !creep.body.some((part) => part.type === 'carry')
+    && capabilities.includes('harvest') && capabilities.includes('move');
+}
+
 function toAgent(creep) {
   const capabilities = [];
   creep.body.forEach((part) => {
@@ -35,12 +48,17 @@ function toAgent(creep) {
       capabilities.push(capability);
     }
   });
+  // Coletando: também pode retirar de container.
   // Entregando: troca a capacidade de colher pela de entregar (o core não muda).
   // Só nesse estado (que exige energia) e com WORK viva o Creep também pode fazer upgrade e build.
   let current = capabilities;
-  if (isDelivering(creep)) {
+  if (isMiner(creep, capabilities)) {
+    current = ['move', 'mine'];
+  } else if (isDelivering(creep)) {
     current = capabilities.filter((capability) => capability !== 'harvest').concat('deliver');
     if (capabilities.includes('harvest')) current.push('upgrade', 'build');
+  } else {
+    current = capabilities.concat('withdraw');
   }
   const status = creep.spawning ? 'unavailable' : 'available';
   return { id: creep.name, status, capabilities: current };
@@ -78,6 +96,45 @@ function toGatherTask(source, spawns, terrain) {
     maxAgents: countOpenTiles(source, terrain),
     requiredCapabilities: GATHER_CAPABILITIES,
   };
+}
+
+// Containers não têm dono (não aparecem em game.structures): busca sala a sala.
+function findContainers(game) {
+  return Object.values(game.rooms)
+    .reduce((found, room) => found.concat(room.find(FIND_STRUCTURES)), [])
+    .filter((structure) => structure.structureType === STRUCTURE_CONTAINER);
+}
+
+function isAdjacent(a, b) {
+  return a.roomName === b.roomName && Math.abs(a.x - b.x) <= 1 && Math.abs(a.y - b.y) <= 1;
+}
+
+// Uma vaga por container vizinho a uma fonte, mesmo com a fonte vazia (o minerador espera nele).
+function toMineTasks(game, sources) {
+  return findContainers(game)
+    .filter((container) => sources.some((source) => isAdjacent(source.pos, container.pos)))
+    .map((container) => ({
+      id: `mine-${container.id}`,
+      type: 'mine',
+      targetId: container.id,
+      priority: MINE_PRIORITY,
+      maxAgents: 1,
+      requiredCapabilities: MINE_CAPABILITIES,
+    }));
+}
+
+function toWithdrawTasks(game) {
+  return findContainers(game)
+    .filter((container) => container.store.getUsedCapacity(RESOURCE_ENERGY) > 0)
+    .map((container) => ({
+      id: `withdraw-${container.id}`,
+      type: 'withdraw',
+      targetId: container.id,
+      priority: WITHDRAW_PRIORITY,
+      // Vagas: cargas de 1 parte CARRY necessárias para esvaziar o container.
+      maxAgents: Math.ceil(container.store.getUsedCapacity(RESOURCE_ENERGY) / CARRY_CAPACITY),
+      requiredCapabilities: WITHDRAW_CAPABILITIES,
+    }));
 }
 
 // Só vira destino o que ainda tem espaço para energia.
@@ -130,7 +187,7 @@ function toRoomTasks(room, workers) {
 }
 
 function toOwnedRoomTasks(game) {
-  const workers = Object.keys(game.creeps).length;
+  const workers = Object.values(game.creeps).filter((creep) => !isMinerBody(creep)).length;
   return Object.values(game.rooms)
     .filter((room) => Boolean(room.controller) && room.controller.my === true)
     .reduce((tasks, room) => tasks.concat(toRoomTasks(room, workers)), []);
@@ -155,6 +212,8 @@ function buildObservation(game) {
     ...sources
       .filter((source) => source.energy > 0)
       .map((source) => toGatherTask(source, spawns, game.rooms[source.pos.roomName].getTerrain())),
+    ...toMineTasks(game, sources),
+    ...toWithdrawTasks(game),
     ...toDeliverTasks(game, spawns),
     ...toOwnedRoomTasks(game),
   ];

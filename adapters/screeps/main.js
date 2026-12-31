@@ -6,8 +6,9 @@
 const { decide } = require('../../core/services/decisionService');
 const { buildObservation } = require('./mappers/observationMapper');
 const { executeAll } = require('./managers/actionManager');
-const { planPopulation } = require('../../core/policies/population');
-const { spawnWorker } = require('./managers/spawnManager');
+const { planPopulation, planMiners } = require('../../core/policies/population');
+const { spawnWorker, spawnMiner } = require('./managers/spawnManager');
+const { isMinerBody } = require('./roles/miner');
 
 const LOG_INTERVAL = 1; // após o aceite, aumentar (ex.: 10) para reduzir o log
 const MIN_AGENTS = 2;
@@ -17,24 +18,33 @@ function cpuUsed() {
   return Game.cpu ? Game.cpu.getUsed().toFixed(2) : 'n/d';
 }
 
-// Repõe a população: no máximo 1 pedido por tick. Retorna null se não falta ninguém.
-function replenish() {
+// Repõe a população: no máximo 1 pedido por tick, trabalhadores antes de mineradores.
+// Retorna null se não falta ninguém.
+function replenish(minerSlots) {
   // Game.creeps já inclui os Creeps ainda nascendo.
-  const { spawn: missing } = planPopulation({
-    currentAgents: Object.keys(Game.creeps).length,
-    minAgents: MIN_AGENTS,
-  });
-  if (missing === 0) return null;
+  const creeps = Object.values(Game.creeps);
+  const miners = creeps.filter(isMinerBody).length;
+  const workers = creeps.length - miners;
+  let request = null;
+  if (planPopulation({ currentAgents: workers, minAgents: MIN_AGENTS }).spawn > 0) {
+    request = spawnWorker;
+  } else if (planMiners({
+    currentWorkers: workers, minWorkers: MIN_AGENTS, currentMiners: miners, minerSlots,
+  }).spawn > 0) {
+    request = spawnMiner;
+  }
+  if (!request) return null;
   const spawns = Object.values(Game.spawns);
   if (spawns.length === 0) return 'no_spawn';
   const spawn = spawns.find((candidate) => !candidate.spawning) || spawns[0];
-  return spawnWorker(Game, spawn).status;
+  return request(Game, spawn).status;
 }
 
 function tick() {
   const observation = buildObservation(Game);
   const results = executeAll(decide(observation), Game);
-  const spawnStatus = replenish();
+  // Uma vaga de minerador por tarefa mine observada.
+  const spawnStatus = replenish(observation.tasks.filter((task) => task.type === 'mine').length);
   if (Game.time % LOG_INTERVAL === 0) {
     const summary = results
       .map((r) => `${r.action.agentId}:${r.action.actionType}=${r.status}`)

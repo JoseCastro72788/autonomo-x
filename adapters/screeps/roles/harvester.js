@@ -1,6 +1,7 @@
 'use strict';
 
-// Executa as ações abstratas "gather" (run), "deliver", "upgrade" e "build" com a API do Screeps.
+// Executa as ações abstratas "gather" (run), "deliver", "upgrade", "build" e "withdraw"
+// com a API do Screeps.
 
 function moveToTarget(creep, target) {
   const code = creep.moveTo(target);
@@ -86,4 +87,22 @@ function build(creep, site) {
   }
 }
 
-module.exports = { run, deliver, upgrade, build };
+function withdraw(creep, container) {
+  const code = creep.withdraw(container, RESOURCE_ENERGY);
+  switch (code) {
+    case OK:
+      return { status: 'withdrawn', code };
+    case ERR_NOT_IN_RANGE:
+      return moveToTarget(creep, container);
+    case ERR_NOT_ENOUGH_RESOURCES: // esvaziou depois da observação
+      return { status: 'target_empty', code };
+    case ERR_FULL: // o Creep já está cheio
+      return { status: 'full', code };
+    case ERR_BUSY:
+      return { status: 'busy', code };
+    default: // ERR_NOT_OWNER, ERR_INVALID_TARGET, ERR_INVALID_ARGS
+      return { status: 'withdraw_error', code };
+  }
+}
+
+module.exports = { run, deliver, upgrade, build, withdraw, moveToTarget };

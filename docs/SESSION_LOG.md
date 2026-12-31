@@ -1,5 +1,63 @@
 # SESSION LOG — Autômato X
 
+## 2026-12-31 — CONTA 4 — Sessão 08 (etapa 5): Simulation PASS
+
+- 1º teste usou `dist/` antigo (30/12); após novo build, container ao lado da fonte gerou `mine`.
+- Tick 2216 `spawn=spawning`; 2225 `miner-2216-Spawn1:mine=moving`; 2240 a 2255 `mine=harvesting`. Sem erros no trecho.
+- Sem 2º pedido de minerador. `tarefas` 7 -> 8 no 2241 (compatível com o `withdraw` criado).
+- `withdraw=withdrawn` nos ticks 2272, 2277 e 2288, seguido de `deliver`/`upgrade`.
+- Sessão 08 ACEITA. CPU sem medição (0.00 na Simulation). Commit a cargo do usuário; `adapters/pokemon/` fora.
+- Próximo passo: commit e push; depois, definir a próxima sessão.
+
+## 2026-12-31 — CONTA 4 — Sessão 08 (etapa 4): população do minerador (testes PASS)
+
+- `planMiners` em `population.js`: 1 por tarefa `mine`, só com o mínimo de trabalhadores; `planPopulation` sem mudança.
+- `spawnMiner` ([WORK, WORK, MOVE]); `main.js` faz no máximo 1 pedido por tick, trabalhador primeiro.
+- `isMinerBody` (WORK sem CARRY) tira mineradores do mínimo e das vagas de build/upgrade.
+- Só com mineradores vivos, o trabalhador usa a energia disponível (evita travar).
+- Testes: +3 core, +7 em `tests/adapters/minerPopulation.test.js`. NÃO rodados pela IA. Sem commit, sem build.
+- Riscos: sem reposição antecipada; coletor de `gather` pode ocupar a casa do container; container cheio derruba energia.
+- PC do usuário: `node --test` 93 pass. Etapa 4 ACEITA nos testes.
+- Próximo passo: etapa 5 (build e Simulation).
+
+## 2026-12-31 — CONTA 4 — Sessão 08 (etapa 3): minerador e tarefa `mine` (aguarda `node --test`)
+
+- Mapper: Creep com WORK e MOVE vivas e sem parte CARRY recebe só `move`/`mine`; tarefa `mine` por container vizinho a uma fonte (`maxAgents` 1, prioridade 100, mesmo com a fonte vazia).
+- Criado `roles/miner.js` (vai à casa do container e colhe a fonte vizinha); runner `mine` no `actionManager`; `harvester.js` exporta `moveToTarget`.
+- Criado `tests/adapters/mine.test.js` (8 casos); mock de container em `withdraw.test.js` ganhou `pos`. `core/` intocado. Sem commit, sem build.
+- A IA não rodou os testes. Como testar: `node --test` (esperado: 83 pass, 0 fail).
+- Spawn do minerador NÃO criado. Riscos p/ etapa 4: minerador conta em `MIN_AGENTS`; coletor de `gather` pode ocupar a casa do container; container cheio deixa a energia no chão.
+- Próximo passo: rodar os testes; depois, etapa 4 (população e corpo do minerador).
+
+## 2026-12-31 — CONTA 2 — Sessão 08 (etapa 2): mapper cria `withdraw` (aguarda `node --test`)
+
+- `observationMapper.js`: tarefa `withdraw` por container com energia > 0 (prioridade 101; `maxAgents` = ceil(energia / `CARRY_CAPACITY`)).
+- Capacidade `withdraw` só em Creep fora do modo de entrega.
+- Testes: +4 em `withdraw.test.js`; mocks de `screeps`, `upgrade` e `construction` com `FIND_STRUCTURES`/`STRUCTURE_CONTAINER`. `core/` intocado. Sem commit, sem build.
+- A IA não rodou os testes. Como testar: `node --test` (esperado: 75 pass, 0 fail).
+- Simulation (após `node adapters/screeps/build.js`): canteiro de Container à mão; pronto, com um Creep carregado ao lado, no console `Game.creeps['NOME'].transfer(Game.getObjectById('ID'), RESOURCE_ENERGY)`; ver `withdraw=moving`/`withdrawn`.
+- Atenção: Creep com `gather` em andamento termina a carga antes de usar o container (continuidade do core). Nada deposita no container até a etapa 3.
+- Próximo passo: rodar os testes; depois, etapa 3 (minerador estático e tarefa `mine`).
+
+## 2026-12-31 — CONTA 3 — Sessão 08 (etapa 1): execução de `withdraw` — PASS
+
+- Proposta aprovada pelo usuário.
+- `roles/harvester.js`: `withdraw` (`creep.withdraw`, `moveTo` se longe). `managers/actionManager.js`: runner `withdraw`; fora de `SPENDING_ACTIONS` (`working=false`).
+- Criado `tests/adapters/withdraw.test.js` (6 casos: códigos da API, container destruído, Creep morto, Memory inválida).
+- IA (Node 22): 6 pass, em cópia reduzida. Suíte completa não rodada. `core/` intocado. Sem commit, sem build.
+- Como testar: `node --test` (esperado: 71 pass, 0 fail). Na Simulation nada muda: o mapper ainda não cria a tarefa.
+- PC do usuário: `node --test` 71 pass. Etapa 1 ACEITA.
+- Próximo passo: etapa 2 (mapper cria `withdraw`), quando pedida.
+
+## 2026-12-31 — CONTA 1 — Proposta: Sessão 08, containers e hauling (aguarda OK)
+
+- Etapas (1 por turno): (1) executar `withdraw` + teste; (2) mapper cria a tarefa `withdraw` para containers com energia; (3) minerador estático: papel e tarefa `mine`; (4) política de população e corpo do minerador; (5) build e Simulation.
+- Etapa 2: capacidade `withdraw` só em Creep coletando; prioridade 101 (acima de `gather`); `maxAgents` = ceil(energia / `CARRY_CAPACITY`).
+- Etapa 3: `harvester.run` devolve `full` sem CARRY; o minerador precisa de papel próprio.
+- Container: canteiro criado à mão; o `build` atual já o constrói. Reparo (decay) fora do escopo.
+- Limpeza de `Memory.creeps` (antes anotada para a Sessão 08) fica para depois.
+- Roteiro do dossiê não lido. Alterado: só este log. Próximo passo: usuário aprova; depois, etapa 1.
+
 ## 2026-12-30 — CONTA 3 (QA) — Sessão 07 (etapa 4): build e Simulation — PASS
 
 - Build no PC do usuário OK (`dist/screeps/main.js` contém `planEconomy`).

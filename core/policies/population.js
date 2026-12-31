@@ -13,4 +13,14 @@ function planPopulation({ currentAgents, minAgents }) {
   return { spawn: Math.max(0, minAgents - currentAgents) };
 }
 
-module.exports = { planPopulation };
+// Mineradores faltando: 1 por vaga, e só com o mínimo de trabalhadores já atendido.
+function planMiners({ currentWorkers, minWorkers, currentMiners, minerSlots }) {
+  assertCount(currentWorkers, 'currentWorkers');
+  assertCount(minWorkers, 'minWorkers');
+  assertCount(currentMiners, 'currentMiners');
+  assertCount(minerSlots, 'minerSlots');
+  if (currentWorkers < minWorkers) return { spawn: 0 };
+  return { spawn: Math.max(0, minerSlots - currentMiners) };
+}
+
+module.exports = { planPopulation, planMiners };

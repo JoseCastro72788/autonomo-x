@@ -2,7 +2,29 @@
 
 const test = require('node:test');
 const assert = require('node:assert');
-const { planPopulation } = require('../../core/policies/population');
+const { planPopulation, planMiners } = require('../../core/policies/population');
+
+const miners = (currentWorkers, currentMiners, minerSlots) => planMiners({
+  currentWorkers, minWorkers: 2, currentMiners, minerSlots,
+}).spawn;
+
+test('mineradores: nenhum antes do mínimo de trabalhadores', () => {
+  assert.strictEqual(miners(0, 0, 2), 0);
+  assert.strictEqual(miners(1, 0, 2), 0);
+});
+
+test('mineradores: um por vaga, descontando os que já existem', () => {
+  assert.strictEqual(miners(2, 0, 2), 2);
+  assert.strictEqual(miners(3, 1, 2), 1);
+  assert.strictEqual(miners(2, 3, 2), 0);
+  assert.strictEqual(miners(2, 0, 0), 0);
+});
+
+test('mineradores: rejeita contagens inválidas', () => {
+  assert.throws(() => miners(-1, 0, 1), TypeError);
+  assert.throws(() => miners(2, 1.5, 1), TypeError);
+  assert.throws(() => miners(2, 0, undefined), TypeError);
+});
 
 const spawn = (currentAgents, minAgents) => planPopulation({ currentAgents, minAgents }).spawn;
 

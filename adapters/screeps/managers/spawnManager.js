@@ -3,6 +3,8 @@
 // Executa um pedido de reposição: monta o corpo, calcula o custo e chama o Spawn.
 // Quantos agentes criar NÃO é decidido aqui (política de população do core).
 
+const { isMinerBody } = require('../roles/miner');
+
 const MAX_UNITS = 3; // limite do corpo: 3x [WORK, CARRY, MOVE]
 
 function unitParts() {
@@ -21,13 +23,14 @@ function buildBody(energy) {
   return body;
 }
 
-// Sem nenhum Creep a energia pode não voltar a subir: usa só o que já existe.
+// Sem nenhum trabalhador (minerador não abastece o Spawn) a energia pode não voltar a subir:
+// usa só o que já existe.
 // Caso contrário, espera encher até a capacidade da sala para criar o corpo maior.
 function chooseBody(game, room) {
-  const noCreeps = Object.keys(game.creeps).length === 0;
-  const budget = noCreeps ? room.energyAvailable : room.energyCapacityAvailable;
+  const noWorkers = Object.values(game.creeps).every(isMinerBody);
+  const budget = noWorkers ? room.energyAvailable : room.energyCapacityAvailable;
   const body = buildBody(Math.max(budget, bodyCost(unitParts())));
-  return { body, cost: bodyCost(body) };
+  return { body };
 }
 
 function statusFrom(code) {
@@ -38,13 +41,22 @@ function statusFrom(code) {
   return `error_${code}`;
 }
 
-// Tenta criar um único trabalhador neste Spawn.
-function spawnWorker(game, spawn) {
+function requestCreep(game, spawn, prefix, body) {
   if (spawn.spawning) return { status: 'busy' };
-  const { body, cost } = chooseBody(game, spawn.room);
+  const cost = bodyCost(body);
   if (spawn.room.energyAvailable < cost) return { status: 'waiting_energy', cost };
-  const name = `worker-${game.time}-${spawn.name}`;
+  const name = `${prefix}-${game.time}-${spawn.name}`;
   return { status: statusFrom(spawn.spawnCreep(body, name)), name, cost };
 }
 
-module.exports = { spawnWorker, buildBody, bodyCost };
+// Tenta criar um único trabalhador neste Spawn.
+function spawnWorker(game, spawn) {
+  return requestCreep(game, spawn, 'worker', chooseBody(game, spawn.room).body);
+}
+
+// Minerador estático: corpo fixo, sem CARRY.
+function spawnMiner(game, spawn) {
+  return requestCreep(game, spawn, 'miner', [WORK, WORK, MOVE]);
+}
+
+module.exports = { spawnWorker, spawnMiner, buildBody, bodyCost };

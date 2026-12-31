@@ -11,6 +11,8 @@ const { decide } = require('../../core/services/decisionService');
 // Valores iguais aos da API do Screeps
 Object.assign(global, {
   FIND_SOURCES: 105,
+  FIND_STRUCTURES: 107,
+  STRUCTURE_CONTAINER: 'container',
   FIND_MY_CONSTRUCTION_SITES: 114,
   RESOURCE_ENERGY: 'energy',
   STRUCTURE_EXTENSION: 'extension',

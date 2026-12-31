@@ -3,12 +3,15 @@
 // Valida de novo cada ação proposta pelo core e encaminha ao papel correspondente.
 
 const harvester = require('../roles/harvester');
+const miner = require('../roles/miner');
 
 const RUNNERS = {
   gather: harvester.run,
   deliver: harvester.deliver,
   upgrade: harvester.upgrade,
   build: harvester.build,
+  withdraw: harvester.withdraw,
+  mine: miner.mine,
 };
 // Ações que gastam a carga: mantêm o Creep no estado de entrega enquanto houver energia.
 const SPENDING_ACTIONS = ['deliver', 'upgrade', 'build'];

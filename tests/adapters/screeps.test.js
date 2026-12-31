@@ -10,6 +10,8 @@ const { createObservation } = require('../../core/contracts/observation');
 // Valores iguais aos da API do Screeps
 const CONSTANTS = {
   FIND_SOURCES: 105,
+  FIND_STRUCTURES: 107,
+  STRUCTURE_CONTAINER: 'container',
   RESOURCE_ENERGY: 'energy',
   STRUCTURE_EXTENSION: 'extension',
   OK: 0,
