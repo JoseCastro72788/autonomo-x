@@ -3,6 +3,7 @@
 // Traduz o estado do Screeps para os contratos do core. Não executa ações.
 
 const { canPerform } = require('../../../core/policies/prioritization');
+const { planEconomy } = require('../../../core/policies/economy');
 
 // Parte do corpo do Creep -> capacidade abstrata
 const CAPABILITY_BY_PART = { move: 'move', work: 'harvest', carry: 'carry' };
@@ -12,8 +13,10 @@ const BASE_PRIORITY = 100;
 const MAX_RANGE_PENALTY = 99;
 const SPAWN_DELIVERY_PRIORITY = 110;
 const EXTENSION_DELIVERY_PRIORITY = 105;
-const UPGRADE_PRIORITY = 10; // abaixo de qualquer entrega
 const UPGRADE_CAPABILITIES = ['upgrade', 'carry', 'move'];
+const BUILD_CAPABILITIES = ['build', 'carry', 'move'];
+// Tarefas que gastam a carga e nunca são retomadas via currentTaskId.
+const SPENDING_TYPES = ['upgrade', 'build'];
 
 // Estado de trabalho: vazio -> coleta; cheio -> entrega; parcial -> mantém o anterior.
 // Memory ausente ou inválida conta como "coletando".
@@ -33,11 +36,11 @@ function toAgent(creep) {
     }
   });
   // Entregando: troca a capacidade de colher pela de entregar (o core não muda).
-  // Só nesse estado (que exige energia) e com WORK viva o Creep também pode fazer upgrade.
+  // Só nesse estado (que exige energia) e com WORK viva o Creep também pode fazer upgrade e build.
   let current = capabilities;
   if (isDelivering(creep)) {
     current = capabilities.filter((capability) => capability !== 'harvest').concat('deliver');
-    if (capabilities.includes('harvest')) current.push('upgrade');
+    if (capabilities.includes('harvest')) current.push('upgrade', 'build');
   }
   const status = creep.spawning ? 'unavailable' : 'available';
   return { id: creep.name, status, capabilities: current };
@@ -103,28 +106,42 @@ function toDeliverTasks(game, spawns) {
   ];
 }
 
-// Só o Controller próprio recebe upgrade; todos os Creeps podem ajudar.
-function toUpgradeTasks(game) {
-  const maxAgents = Math.max(1, Object.keys(game.creeps).length);
+// Upgrade e build só em sala com Controller próprio; a política define prioridades e vagas.
+function toRoomTasks(room, workers) {
+  const { controller } = room;
+  const plan = planEconomy({ workers, ticksToDowngrade: controller.ticksToDowngrade });
+  const upgrade = {
+    id: `upgrade-${controller.id}`,
+    type: 'upgrade',
+    targetId: controller.id,
+    priority: plan.upgradePriority,
+    maxAgents: plan.upgradeMaxAgents,
+    requiredCapabilities: UPGRADE_CAPABILITIES,
+  };
+  const builds = room.find(FIND_MY_CONSTRUCTION_SITES).map((site) => ({
+    id: `build-${site.id}`,
+    type: 'build',
+    targetId: site.id,
+    priority: plan.buildPriority,
+    maxAgents: Math.max(1, workers),
+    requiredCapabilities: BUILD_CAPABILITIES,
+  }));
+  return [upgrade, ...builds];
+}
+
+function toOwnedRoomTasks(game) {
+  const workers = Object.keys(game.creeps).length;
   return Object.values(game.rooms)
-    .map((room) => room.controller)
-    .filter((controller) => Boolean(controller) && controller.my === true)
-    .map((controller) => ({
-      id: `upgrade-${controller.id}`,
-      type: 'upgrade',
-      targetId: controller.id,
-      priority: UPGRADE_PRIORITY,
-      maxAgents,
-      requiredCapabilities: UPGRADE_CAPABILITIES,
-    }));
+    .filter((room) => Boolean(room.controller) && room.controller.my === true)
+    .reduce((tasks, room) => tasks.concat(toRoomTasks(room, workers)), []);
 }
 
 // Continuidade: só envia o taskId salvo se a tarefa existe neste tick e o agente ainda pode fazê-la.
-// Upgrade fica de fora, para o Creep voltar a entregar assim que houver espaço.
+// Upgrade e build ficam de fora, para o Creep voltar a entregar assim que houver espaço.
 function toAgentWithTask(creep, tasksById) {
   const agent = toAgent(creep);
   const task = creep.memory ? tasksById.get(creep.memory.taskId) : undefined;
-  if (!task || task.type === 'upgrade' || !canPerform(agent, task)) return agent;
+  if (!task || SPENDING_TYPES.includes(task.type) || !canPerform(agent, task)) return agent;
   return Object.assign(agent, { currentTaskId: task.id });
 }
 
@@ -139,7 +156,7 @@ function buildObservation(game) {
       .filter((source) => source.energy > 0)
       .map((source) => toGatherTask(source, spawns, game.rooms[source.pos.roomName].getTerrain())),
     ...toDeliverTasks(game, spawns),
-    ...toUpgradeTasks(game),
+    ...toOwnedRoomTasks(game),
   ];
   const tasksById = new Map(tasks.map((task) => [task.id, task]));
   return {

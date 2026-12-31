@@ -1,5 +1,15 @@
 # SESSION LOG — Autômato X
 
+## 2026-12-30 — CONTA 2 — Sessão 07 (etapa 3): mapper cria a tarefa `build` — PASS
+
+- `observationMapper.js`: tarefa `build` por canteiro próprio em sala com Controller `my=true`; prioridades e `upgradeMaxAgents` via `planEconomy` (removida `UPGRADE_PRIORITY`).
+- `build`: `maxAgents` = max(1, Creeps); capacidade só em estado de entrega com WORK viva; nunca vira `currentTaskId`. Entregas seguem em 110/105.
+- Regra aprovada: com canteiro o upgrade para; se urgente, 1 Creep faz upgrade e os demais constroem.
+- `tests/adapters/construction.test.js`: +7 casos. `upgrade.test.js`: mocks com `ticksToDowngrade` e `FIND_MY_CONSTRUCTION_SITES`. `core/` intocado.
+- A IA não rodou os testes. PC do usuário: `node --test` 65 pass. Etapa 3 ACEITA.
+- Simulation: só na etapa 4 (o `dist/` atual não tem esta mudança). Sem build. Commit a cargo do usuário.
+- Próximo passo: etapa 4 (build + Simulation: criar um canteiro e ver `build=moving`/`building`).
+
 ## 2026-12-30 — CONTA 1 — Sessão 07 (etapa 2): política de economia no core
 
 - Criados `core/policies/economy.js` (`planEconomy`) e `tests/core/economy.test.js` (5 casos).

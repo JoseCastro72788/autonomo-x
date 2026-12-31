@@ -11,6 +11,7 @@ const { decide } = require('../../core/services/decisionService');
 // Valores iguais aos da API do Screeps
 Object.assign(global, {
   FIND_SOURCES: 105,
+  FIND_MY_CONSTRUCTION_SITES: 114,
   RESOURCE_ENERGY: 'energy',
   STRUCTURE_EXTENSION: 'extension',
   OK: 0,
@@ -27,7 +28,7 @@ const ACTION = { agentId: 'w1', taskId: 'upgrade-c1', actionType: 'upgrade', tar
 
 function fakeWorld({ upgradeCode = 0, energy = 50 } = {}) {
   const calls = [];
-  const controller = { id: 'c1', my: true };
+  const controller = { id: 'c1', my: true, ticksToDowngrade: 20000 };
   const creep = {
     name: 'w1',
     spawning: false,
@@ -104,7 +105,9 @@ test('upgrade: carga parcial segue gastando; carga zerada volta a coletar', () =
 // --- Etapa 2: tarefa "upgrade" ---
 
 // Sala sem fontes, com Controller e um Spawn cujo espaço livre o teste controla.
-function taskWorld({ controller = { id: 'c1', my: true }, spawnFree = 0, energy = 50 } = {}) {
+function taskWorld({
+  controller = { id: 'c1', my: true, ticksToDowngrade: 20000 }, spawnFree = 0, energy = 50,
+} = {}) {
   const world = fakeWorld({ energy });
   const spawn = {
     id: 'sp1',
