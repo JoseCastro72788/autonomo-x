@@ -1,5 +1,42 @@
 # SESSION LOG — Autômato X
 
+## 2027-01-01 — CONTA 2 — Sessão 09 (etapa 3): reposição ligada — ACEITA
+
+- Simulation (logs do usuário): pedido no tick 2166; substituto anda no 2175; antigo colhe até o 2186; novo colhe no 2188.
+- 1 tick sem colheita (2187); sem segundo pedido nem erros no trecho. Não vistos: pântano, 2 containers, CPU.
+
+- Proposta aprovada. `roles/miner.js`: `replacementLeadTime` = 9 de spawn + viagem (2 por casa; 10 no pântano).
+- Mapper: `mine` tem `maxAgents` 2 só enquanto o minerador do container tem `ticksToLive` <= `leadTime`.
+- `main.js`: usa `planMinerReplacement` (maior `leadTime`); `spawnManager.js` usa `MINER_BODY`.
+- Criado `tests/adapters/minerReplacement.test.js` (7 casos). `core/` intocado, sem commit. A IA não rodou os testes.
+- Como testar: `node --test` (esperado: 110 pass, 0 fail); depois `node adapters/screeps/build.js`.
+- Simulation: colar `dist/screeps/main.js`; com minerador no container, `Game.creeps['<nome>'].suicide()` NÃO testa a antecedência.
+- Validar: esperar `ticksToLive` <= 9 + 2 × casas; surge `spawn=spawning`, o novo espera ao lado e entra.
+- Riscos: estradas ignoradas; energia < 250 ou Spawn ocupado atrasam; CPU do caminho não medida.
+- PC do usuário: `node --test` 110 pass, 0 fail.
+- Próximo passo: commit a cargo do usuário; depois, definir a próxima sessão.
+
+## 2027-01-01 — CONTA 2 — Sessão 09 (etapa 3): proposta (aguarda OK)
+
+- `leadTime` = spawn (3 partes × 3 = 9) + viagem (casas do Spawn ao container × 2 no plano, × 10 no pântano).
+- Confirmado por leitura do código: com `mine` `maxAgents` 1, o antigo mantém a tarefa; o substituto fica ocioso até a morte dele.
+- Proposta: `maxAgents` 2 só no container cujo minerador tem `ticksToLive` <= `leadTime`; depois volta a 1.
+- O substituto anda até o lado do container e entra quando o antigo morre.
+- Alterado: só este log. Código, testes e `core/` intocados; sem commit.
+- Como testar (hoje): `node --test` (esperado: 103 pass, 0 fail); nada novo na Simulation.
+- Próximo passo: usuário aprova; CONTA 2 implementa `miner.js`, `spawnManager.js`, mapper, `main.js` e testes.
+
+## 2027-01-01 — CONTA 1 — Sessão 09 (etapa 2): reposição antecipada no core — PASS
+
+- `core/policies/population.js`: `planMinerReplacement({ currentWorkers, minWorkers, miners, minerSlots, leadTime }) -> { spawn }`.
+- `miners` = `[{ remainingLife }]`; `<= leadTime` não conta; `undefined` (nascendo) conta. Total máximo de 2 por vaga.
+- Mantém a exigência do mínimo de trabalhadores; `planMiners` e `planPopulation` sem mudança.
+- `tests/core/population.test.js`: +6 casos; IA: 6 pass em cópia isolada (suíte completa não rodada).
+- Como testar: `node --test` (esperado: 103 pass, 0 fail). `adapters/` intocado, sem commit.
+- Próximo passo: etapa 3 (CONTA 2): ligar no `main.js`, com `remainingLife` = `ticksToLive` e `leadTime` >= tempo de spawn (9 ticks) + viagem.
+- Atenção p/ etapa 3: a tarefa `mine` tem `maxAgents` 1; o substituto não a recebe enquanto o antigo vive.
+- PC do usuário: `node --test` 103 pass, 0 fail. Etapa 2 ACEITA.
+
 ## 2027-01-01 — CONTA 2 — Sessão 09 (etapa 1): limpeza de `Memory.creeps` — PASS
 
 - Proposta aprovada pelo usuário.

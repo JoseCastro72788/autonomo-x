@@ -23,4 +23,27 @@ function planMiners({ currentWorkers, minWorkers, currentMiners, minerSlots }) {
   return { spawn: Math.max(0, minerSlots - currentMiners) };
 }
 
-module.exports = { planPopulation, planMiners };
+// Reposição antecipada: minerador com remainingLife <= leadTime não conta como ativo.
+// Sem remainingLife (ainda nascendo), conta. O total nunca passa de 2 por vaga.
+function planMinerReplacement({ currentWorkers, minWorkers, miners, minerSlots, leadTime }) {
+  if (!Array.isArray(miners)) throw new TypeError('miners deve ser um array');
+  assertCount(leadTime, 'leadTime');
+
+  let activeMiners = 0;
+  for (const miner of miners) {
+    if (miner === null || typeof miner !== 'object') {
+      throw new TypeError('cada minerador deve ser um objeto');
+    }
+    const { remainingLife } = miner;
+    if (remainingLife !== undefined) assertCount(remainingLife, 'remainingLife');
+    if (remainingLife === undefined || remainingLife > leadTime) activeMiners += 1;
+  }
+
+  const { spawn } = planMiners({
+    currentWorkers, minWorkers, currentMiners: activeMiners, minerSlots,
+  });
+  // Evita pedidos sem fim se leadTime for maior que a vida do substituto.
+  return { spawn: Math.min(spawn, Math.max(0, 2 * minerSlots - miners.length)) };
+}
+
+module.exports = { planPopulation, planMiners, planMinerReplacement };

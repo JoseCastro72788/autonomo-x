@@ -3,7 +3,7 @@
 // Executa um pedido de reposição: monta o corpo, calcula o custo e chama o Spawn.
 // Quantos agentes criar NÃO é decidido aqui (política de população do core).
 
-const { isMinerBody } = require('../roles/miner');
+const { isMinerBody, MINER_BODY } = require('../roles/miner');
 
 const MAX_UNITS = 3; // limite do corpo: 3x [WORK, CARRY, MOVE]
 
@@ -56,7 +56,7 @@ function spawnWorker(game, spawn) {
 
 // Minerador estático: corpo fixo, sem CARRY.
 function spawnMiner(game, spawn) {
-  return requestCreep(game, spawn, 'miner', [WORK, WORK, MOVE]);
+  return requestCreep(game, spawn, 'miner', MINER_BODY.slice());
 }
 
 module.exports = { spawnWorker, spawnMiner, buildBody, bodyCost };

@@ -4,7 +4,7 @@
 
 const { canPerform } = require('../../../core/policies/prioritization');
 const { planEconomy } = require('../../../core/policies/economy');
-const { isMinerBody } = require('../roles/miner');
+const { isMinerBody, replacementLeadTime } = require('../roles/miner');
 
 // Parte do corpo do Creep -> capacidade abstrata
 const CAPABILITY_BY_PART = { move: 'move', work: 'harvest', carry: 'carry' };
@@ -109,7 +109,17 @@ function isAdjacent(a, b) {
   return a.roomName === b.roomName && Math.abs(a.x - b.x) <= 1 && Math.abs(a.y - b.y) <= 1;
 }
 
+// O minerador da tarefa está perto de morrer: abre uma vaga para o substituto ir antes.
+function hasExpiringMiner(game, taskId, container) {
+  const holders = Object.values(game.creeps).filter((creep) => isMinerBody(creep)
+    && creep.memory && creep.memory.taskId === taskId && creep.ticksToLive !== undefined);
+  if (holders.length === 0) return false;
+  const leadTime = replacementLeadTime(game, container);
+  return holders.some((creep) => creep.ticksToLive <= leadTime);
+}
+
 // Uma vaga por container vizinho a uma fonte, mesmo com a fonte vazia (o minerador espera nele).
+// Duas vagas só durante a troca de minerador.
 function toMineTasks(game, sources) {
   return findContainers(game)
     .filter((container) => sources.some((source) => isAdjacent(source.pos, container.pos)))
@@ -118,7 +128,7 @@ function toMineTasks(game, sources) {
       type: 'mine',
       targetId: container.id,
       priority: MINE_PRIORITY,
-      maxAgents: 1,
+      maxAgents: hasExpiringMiner(game, `mine-${container.id}`, container) ? 2 : 1,
       requiredCapabilities: MINE_CAPABILITIES,
     }));
 }
