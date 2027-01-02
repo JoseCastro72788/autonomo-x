@@ -8,7 +8,7 @@ const { buildObservation } = require('./mappers/observationMapper');
 const { executeAll } = require('./managers/actionManager');
 const { planPopulation, planMinerReplacement } = require('../../core/policies/population');
 const { spawnWorker, spawnMiner } = require('./managers/spawnManager');
-const { isMinerBody, replacementLeadTime } = require('./roles/miner');
+const { isMinerBody, createLeadTimeCache } = require('./roles/miner');
 
 const LOG_INTERVAL = 1; // após o aceite, aumentar (ex.: 10) para reduzir o log
 const MIN_AGENTS = 2;
@@ -19,24 +19,25 @@ function cpuUsed() {
 }
 
 // O core aceita um só leadTime: usa o do container mais demorado de alcançar.
-function longestLeadTime(mineTasks) {
+function longestLeadTime(mineTasks, leadTimeOf) {
   return mineTasks.reduce((longest, task) => {
     const container = Game.getObjectById(task.targetId);
-    return container ? Math.max(longest, replacementLeadTime(Game, container)) : longest;
+    return container ? Math.max(longest, leadTimeOf(container)) : longest;
   }, 0);
 }
 
 // Repõe a população: no máximo 1 pedido por tick, trabalhadores antes de mineradores.
 // Retorna null se não falta ninguém.
-function replenish(mineTasks) {
+function replenish(mineTasks, leadTimeOf) {
   // Game.creeps já inclui os Creeps ainda nascendo (sem ticksToLive).
   const creeps = Object.values(Game.creeps);
   const miners = creeps.filter(isMinerBody)
     .map((creep) => ({ remainingLife: creep.ticksToLive }));
   const workers = creeps.length - miners.length;
-  // Só calcula o caminho se há minerador que pode estar perto do fim.
+  // O caminho é calculado sempre que há minerador vivo, mesmo longe do fim da vida dele,
+  // no máximo 1x por container por tick (cache partilhado com o mapper).
   const leadTime = miners.some((miner) => miner.remainingLife !== undefined)
-    ? longestLeadTime(mineTasks) : 0;
+    ? longestLeadTime(mineTasks, leadTimeOf) : 0;
   let request = null;
   if (planPopulation({ currentAgents: workers, minAgents: MIN_AGENTS }).spawn > 0) {
     request = spawnWorker;
@@ -63,10 +64,12 @@ function cleanDeadCreeps() {
 
 function tick() {
   cleanDeadCreeps();
-  const observation = buildObservation(Game);
+  const leadTimeOf = createLeadTimeCache(Game); // vale só neste tick
+  const observation = buildObservation(Game, leadTimeOf);
   const results = executeAll(decide(observation), Game);
   // Uma vaga de minerador por tarefa mine observada.
-  const spawnStatus = replenish(observation.tasks.filter((task) => task.type === 'mine'));
+  const mineTasks = observation.tasks.filter((task) => task.type === 'mine');
+  const spawnStatus = replenish(mineTasks, leadTimeOf);
   if (Game.time % LOG_INTERVAL === 0) {
     const summary = results
       .map((r) => `${r.action.agentId}:${r.action.actionType}=${r.status}`)

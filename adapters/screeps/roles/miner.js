@@ -23,6 +23,18 @@ function replacementLeadTime(game, container) {
   ), spawnTime);
 }
 
+// Cache de um tick: calcula a antecedência no máximo 1x por container, só quando pedida.
+// Crie um novo a cada tick e não guarde em variável de módulo nem em Memory.
+function createLeadTimeCache(game) {
+  const byContainerId = new Map();
+  return (container) => {
+    if (!byContainerId.has(container.id)) {
+      byContainerId.set(container.id, replacementLeadTime(game, container));
+    }
+    return byContainerId.get(container.id);
+  };
+}
+
 function mine(creep, container) {
   if (!creep.pos.isEqualTo(container.pos)) return moveToTarget(creep, container);
   const [source] = container.pos.findInRange(FIND_SOURCES, 1);
@@ -46,4 +58,6 @@ function isMinerBody(creep) {
   return types.includes('work') && !types.includes('carry');
 }
 
-module.exports = { mine, isMinerBody, replacementLeadTime, MINER_BODY };
+module.exports = {
+  mine, isMinerBody, replacementLeadTime, createLeadTimeCache, MINER_BODY,
+};

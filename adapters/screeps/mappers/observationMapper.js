@@ -4,7 +4,7 @@
 
 const { canPerform } = require('../../../core/policies/prioritization');
 const { planEconomy } = require('../../../core/policies/economy');
-const { isMinerBody, replacementLeadTime } = require('../roles/miner');
+const { isMinerBody, createLeadTimeCache } = require('../roles/miner');
 
 // Parte do corpo do Creep -> capacidade abstrata
 const CAPABILITY_BY_PART = { move: 'move', work: 'harvest', carry: 'carry' };
@@ -110,17 +110,17 @@ function isAdjacent(a, b) {
 }
 
 // O minerador da tarefa está perto de morrer: abre uma vaga para o substituto ir antes.
-function hasExpiringMiner(game, taskId, container) {
+function hasExpiringMiner(game, taskId, container, leadTimeOf) {
   const holders = Object.values(game.creeps).filter((creep) => isMinerBody(creep)
     && creep.memory && creep.memory.taskId === taskId && creep.ticksToLive !== undefined);
   if (holders.length === 0) return false;
-  const leadTime = replacementLeadTime(game, container);
+  const leadTime = leadTimeOf(container);
   return holders.some((creep) => creep.ticksToLive <= leadTime);
 }
 
 // Uma vaga por container vizinho a uma fonte, mesmo com a fonte vazia (o minerador espera nele).
 // Duas vagas só durante a troca de minerador.
-function toMineTasks(game, sources) {
+function toMineTasks(game, sources, leadTimeOf) {
   return findContainers(game)
     .filter((container) => sources.some((source) => isAdjacent(source.pos, container.pos)))
     .map((container) => ({
@@ -128,7 +128,7 @@ function toMineTasks(game, sources) {
       type: 'mine',
       targetId: container.id,
       priority: MINE_PRIORITY,
-      maxAgents: hasExpiringMiner(game, `mine-${container.id}`, container) ? 2 : 1,
+      maxAgents: hasExpiringMiner(game, `mine-${container.id}`, container, leadTimeOf) ? 2 : 1,
       requiredCapabilities: MINE_CAPABILITIES,
     }));
 }
@@ -212,7 +212,8 @@ function toAgentWithTask(creep, tasksById) {
   return Object.assign(agent, { currentTaskId: task.id });
 }
 
-function buildObservation(game) {
+// leadTimeOf: cache do tick, partilhado com o main; sem ele, cria um só para esta chamada.
+function buildObservation(game, leadTimeOf = createLeadTimeCache(game)) {
   const sources = [];
   Object.values(game.rooms).forEach((room) => {
     room.find(FIND_SOURCES).forEach((source) => sources.push(source));
@@ -222,7 +223,7 @@ function buildObservation(game) {
     ...sources
       .filter((source) => source.energy > 0)
       .map((source) => toGatherTask(source, spawns, game.rooms[source.pos.roomName].getTerrain())),
-    ...toMineTasks(game, sources),
+    ...toMineTasks(game, sources, leadTimeOf),
     ...toWithdrawTasks(game),
     ...toDeliverTasks(game, spawns),
     ...toOwnedRoomTasks(game),

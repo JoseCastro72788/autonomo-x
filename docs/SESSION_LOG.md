@@ -1,5 +1,46 @@
 # SESSION LOG — Autômato X
 
+## 2027-01-02 — CONTA 3 — Sessão 10 (etapa 3): QA — PASS
+
+- Revisão por leitura da etapa 2: nenhum defeito bloqueante.
+- PC do usuário: `node --test` 120 pass, 0 fail; `build.js` sem erros e `dist/` com o cache — PASS.
+- Simulation (1 container, 7 casas, antecedência 23): pedido único do minerador no tick 1671.
+- Antigo colhe até 1693; novo colhe no 1695 (1 tick sem colheita, 1694). Espera ao lado: inferida do log.
+- `Memory.creeps` só com os 3 vivos; `miner-186` apagado. Sem erros no trecho enviado (1612–1706).
+- CPU: 0.00 na Simulation, ganho não medido. Menos chamadas de `findPathTo` comprovado só por teste.
+- Não testado na Simulation: 2 containers e pântano.
+- `core/` e código intocados nesta etapa; sem commit.
+- Próximo passo: commit a cargo do usuário (sem `adapters/pokemon/`); depois, definir a próxima sessão.
+
+## 2027-01-01 — CONTA 2 — Sessão 10 (etapa 2): cache da antecedência — testes PASS
+
+- `roles/miner.js`: `createLeadTimeCache(game)`, criado a cada tick, sem estado no módulo.
+- `main.js` cria o cache e o passa ao mapper e à reposição; `buildObservation(game)` segue funcionando.
+- `mappers/observationMapper.js` usa o cache; comentário de `replenish` corrigido em `main.js`.
+- Criado `tests/adapters/leadTimeCache.test.js` (5 casos). Comportamento da reposição igual; `core/` intocado; sem commit.
+- PC do usuário: `node --test` 120 pass — PASS. Build ainda não rodado.
+- Como testar: `node --test` (esperado: 120 pass, 0 fail); depois `node adapters/screeps/build.js`.
+- Simulation: colar `dist/screeps/main.js`; a troca do minerador deve ocorrer como na Sessão 09.
+- Próximo passo: CONTA 3 faz a etapa 3 (build e regressão da troca).
+
+## 2027-01-01 — CONTA 1 — Sessão 10: plano (aguarda OK)
+
+- Escopo: calcular a antecedência do minerador no máximo 1x por container por tick. `core/` sem mudança.
+- Etapa 1 (usuário): `node --test` da auditoria da CONTA 3 (esperado: 115 pass).
+- Etapa 2 (CONTA 2): cache por tick em `roles/miner.js`, usado pelo mapper e por `main.js`, com teste que conta `findPathTo`.
+- Etapa 3 (CONTA 3): build e regressão da troca de minerador na Simulation.
+- Fora do escopo: `leadTime` por container no core (caso de 2 containers).
+- Alterado: só este log. Testes não rodados. Próximo passo: etapa 1.
+
+## 2027-01-01 — CONTA 3 — Sessão 10: auditoria de QA — PARCIAL (aguarda `node --test`)
+
+- A Sessão 10 não tinha escopo no log; foi feita como auditoria de resiliência e CPU, sem funcionalidade nova. Código e `core/` intocados; sem commit.
+- Revisão por leitura do adaptador: nenhum defeito bloqueante em alvo nulo, Creep morto, Memory ausente/corrompida ou energia zerada.
+- CPU (não bloqueia): com minerador vivo, `findPathTo` roda até 2x por container por tick (`main.js` e mapper); o comentário em `replenish` diz que só calcula perto do fim, mas não é o que o código faz. Não medido.
+- Criado `tests/adapters/resilience.test.js` (5 casos). NÃO rodado pela IA.
+- Como testar: `node --test` (esperado: 115 pass, 0 fail). Build e Simulation não são necessários.
+- Próximo passo: usuário roda os testes; depois, decidir a Sessão 11 (proposta: calcular a antecedência uma vez por container e reutilizar, com teste).
+
 ## 2027-01-01 — CONTA 3 — Sessão 09 (etapa 4): QA — PASS
 
 - Revisão por leitura: nenhum defeito bloqueante nos critérios; código não alterado.
