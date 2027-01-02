@@ -1,5 +1,17 @@
 # SESSION LOG — Autômato X
 
+## 2027-01-01 — CONTA 3 — Sessão 09 (etapa 4): QA — PASS
+
+- Revisão por leitura: nenhum defeito bloqueante nos critérios; código não alterado.
+- CPU (não bloqueia): `findPathTo` roda até 2x por container por tick (`main.js` e mapper), mesmo longe da troca.
+- 2 containers: `main.js` usa o maior `leadTime`; o substituto do mais próximo pode nascer cedo e esperar ocioso.
+- PC do usuário: `node --test` 110 pass, 0 fail — PASS.
+- PC do usuário: `build.js` gerou `dist/screeps/main.js` sem erros — PASS.
+- Simulation (console do usuário, ticks 2094–2192): pedido no 2166, antigo colhe até 2186, novo colhe no 2188 — PASS.
+- No trecho: um único `spawn=spawning`, sem erros — PASS. Ticks iguais aos do aceite da etapa 3.
+- Tick 2203: `Memory.creeps` só com os 3 vivos; `miner-679` apagado — PASS.
+- Próximo passo: commit a cargo do usuário (sem `adapters/pokemon/`); depois, definir a próxima sessão.
+
 ## 2027-01-01 — CONTA 2 — Sessão 09 (etapa 3): reposição ligada — ACEITA
 
 - Simulation (logs do usuário): pedido no tick 2166; substituto anda no 2175; antigo colhe até o 2186; novo colhe no 2188.
