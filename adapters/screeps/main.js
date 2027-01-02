@@ -40,7 +40,16 @@ function replenish(minerSlots) {
   return request(Game, spawn).status;
 }
 
+// O jogo não apaga a memória de Creeps mortos. Game.creeps inclui os que estão nascendo.
+function cleanDeadCreeps() {
+  if (typeof Memory === 'undefined' || !Memory.creeps) return;
+  Object.keys(Memory.creeps)
+    .filter((name) => !Game.creeps[name])
+    .forEach((name) => { delete Memory.creeps[name]; });
+}
+
 function tick() {
+  cleanDeadCreeps();
   const observation = buildObservation(Game);
   const results = executeAll(decide(observation), Game);
   // Uma vaga de minerador por tarefa mine observada.

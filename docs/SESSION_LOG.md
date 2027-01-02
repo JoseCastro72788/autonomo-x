@@ -1,5 +1,22 @@
 # SESSION LOG — Autômato X
 
+## 2027-01-01 — CONTA 2 — Sessão 09 (etapa 1): limpeza de `Memory.creeps` — PASS
+
+- Proposta aprovada pelo usuário.
+- `adapters/screeps/main.js`: `cleanDeadCreeps()` no início do tick apaga entradas sem Creep em `Game.creeps`.
+- Criado `tests/adapters/memoryCleanup.test.js` (4 casos: vivo, nascendo, morto, `Memory.creeps` ausente).
+- PC do usuário: `node --test` 97 pass, 0 fail. Simulation (tick 44): `fantasma` apagado; só `worker-10-Spawn1` (vivo) em `Memory.creeps`. Etapa 1 ACEITA.
+- Como testar: `node --test` (esperado: 97 pass, 0 fail) e `node adapters/screeps/build.js`.
+- Simulation (colar `dist/screeps/main.js` em `main`): `Memory.creeps['fantasma'] = {}`; 1 tick depois, `Memory.creeps['fantasma']` = `undefined`; os vivos continuam.
+- `core/` intocado. Sem dependências. Commit a cargo do usuário; `adapters/pokemon/` fora.
+- Próximo passo: etapa 2 (CONTA 1, reposição antecipada do minerador no core).
+
+## 2026-12-31 — CONTA 1 — Proposta: Sessão 09, manutenção da colônia (aguarda OK)
+
+- Etapas (1 por turno): (1) CONTA 2 limpa `Memory.creeps` de Creeps mortos; (2) CONTA 1 cria no core a regra de reposição antecipada do minerador; (3) CONTA 2 liga no adaptador; (4) CONTA 3 faz build e Simulation.
+- Fonte: pendências deste log; o roteiro do dossiê não foi consultado.
+- Alterado: só este log. Testes não rodados. Próximo passo: confirmar commit da Sessão 08; usuário aprova; etapa 1.
+
 ## 2026-12-31 — CONTA 4 — Sessão 08 (etapa 5): Simulation PASS
 
 - 1º teste usou `dist/` antigo (30/12); após novo build, container ao lado da fonte gerou `mine`.
